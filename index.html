@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.3</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.4</small></p></header>
 <section class="panel" aria-label="Dictation controls">
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
@@ -361,9 +361,8 @@ function toggle() {
   clearTimeout(restartTimer); restartTimer=null; manualPending=null; manualNote=null;
   if (playback) cancelPlayback(); renderNotes();
   active = true; idleCount = 0; enableMedia(); syncMedia(); holdScreen();
-  // Prime Android speech playback inside the first user gesture, before opening the microphone.
-  if (hasTTS && $('auto').checked && !audioPrimed) playThenListen('Ready to dictate.',false,false);
-  else beginCycle();
+  // Open the microphone immediately without a spoken startup prompt.
+  beginCycle();
 }
 $('start').addEventListener('click', toggle);
 $('testAudio').addEventListener('click', testAudio);
