@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.9</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.0</small></p></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -38,7 +38,7 @@
 <p id="draft" class="draft" aria-label="Live transcription"></p>
 <button id="start" class="primary" type="button" aria-pressed="false"><span id="startLabel">Start Dictating</span><small id="startHint">Tap, Spacebar or media play/pause</small></button>
 <div class="actions"><button id="undo" type="button" disabled>Undo last</button><button id="copy" type="button" disabled>Copy All Notes</button></div>
-<p class="hint">Voice commands: “Undo”, “Delete last”, or “Stop dictating”. Say a command by itself. Wait for read-back to finish before speaking again.</p>
+<p class="hint">Voice commands: “Undo”, “Delete last”, or “Stop dictating”. Say these by themselves. To continue the previous note, start with “Abridge” followed by the additional text. Wait for read-back before speaking again.</p>
 <p id="feedback" class="feedback" role="status"></p>
 </section>
 </div>
@@ -148,7 +148,7 @@ function queueLatestFit() {
 }
 function renderLatest() {
   const latest=notes.length?notes[notes.length-1]:null;
-  const added=latestCount>=0&&notes.length>latestCount;
+  const added=latestCount>=0&&(notes.length>latestCount||(notes.length===latestCount&&latest!==latestShown));
   if(latest===latestShown&&notes.length===latestCount)return;
   latestShown=latest;latestCount=notes.length;
   const p=$('latestText'), viewport=$('latestViewport');
@@ -360,6 +360,18 @@ function scheduleReadBack(text) {
   clearTimeout(restartTimer); pendingRead = text;
   restartTimer=setTimeout(()=>{restartTimer=null;const next=pendingRead;pendingRead=null;if((active||finishingStop)&&next!==null)playThenListen(next);},1200);
 }
+function saveDictatedText(text) {
+  // Abridge is a prefix command, not a separate saved note.
+  const prefix=/^abridge(?=$|[\s,.:;!?—–-])[\s,.:;!?—–-]*/i;
+  const append=prefix.test(text);
+  const content=(append?text.replace(prefix,''):text).trim();
+  if(!content)return {content:'',appended:false};
+  const appended=append&&notes.length>0;
+  if(appended)notes[notes.length-1]=notes[notes.length-1].trimEnd()+' '+content;
+  else notes.push(content);
+  persist();renderNotes();
+  return {content,appended};
+}
 function processNote(text) {
   const command = text.toLowerCase().replace(/[.!?,;:]+/g,'').replace(/\s+/g,' ').trim();
   if (command === 'undo' || command === 'delete last' || command === 'delete last note' || command === 'undo last') {
@@ -368,8 +380,14 @@ function processNote(text) {
   } else if (command === 'stop dictating' || command === 'stop dictation') {
     halt('Stopped by voice command.');
   } else {
-    notes.push(text); persist(); renderNotes(); tell('Note saved.');
-    if (active || finishingStop) scheduleReadBack(text);
+    const result=saveDictatedText(text);
+    if(!result.content){
+      tell('Say Abridge followed by the text you want to add.');
+      if(finishingStop)finishStop();else if(active)queueListen(150);
+      return;
+    }
+    tell(result.appended?'Added to last note.':'Note saved.');
+    if (active || finishingStop) scheduleReadBack(result.content);
   }
 }
 function resetPause(c) {
@@ -396,14 +414,15 @@ function finishCycle(c) {
   const text = [c.final.trim(), c.interim.trim()].filter(Boolean).join(' ');
   if (c.fatal && !manualPending) {
     halt(c.error, 'error');
-    if (text) { notes.push(text); persist(); renderNotes(); tell('Partial transcript saved; check its accuracy.');
-      if (hasTTS && $('auto').checked) { const i=notes.length-1; manualNote=i; restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===i&&!active)playManual(text,i);},1200); }
+    if (text) { const result=saveDictatedText(text);
+      if(result.content){tell('Partial transcript saved; check its accuracy.');
+      if (hasTTS && $('auto').checked) { const i=notes.length-1; manualNote=i; restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===i&&!active)playManual(result.content,i);},1200); }}
     }
     return;
   }
   if (manualPending) {
     const pending = manualPending; manualPending = null;
-    if (text) { notes.push(text); persist(); renderNotes(); }
+    if (text) { saveDictatedText(text); }
     restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===pending.i&&!active)playManual(pending.text,pending.i);},900);
     return;
   }
