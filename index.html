@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.2</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.3</small></p></header>
 <section class="panel" aria-label="Dictation controls">
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
@@ -51,6 +51,7 @@ try {
   if (typeof saved.rate === 'number' && Number.isFinite(saved.rate)) $('rate').value = Math.max(.5, Math.min(2, saved.rate));
 } catch { storageOK = false; }
 let active = false, cycle = null, restartTimer = null, playback = null, wakeLock = null, idleCount = 0;
+let finishingStop = false, pendingRead = null, autoReading = false;
 let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, lastMediaAction = 0, audioPrimed = false, manualPending = null, manualNote = null;
 // Off by default to isolate Android audio focus conflicts; the Media Session handlers still register.
 const audioStatus = message => { $('audioStatus').textContent = message; };
@@ -63,7 +64,7 @@ function syncMedia() {
   else if (!useCarrier && !mediaCarrier.paused) mediaCarrier.pause();
 }
 function mediaAction(wantActive) {
-  if (document.hidden || !Recognition) return;
+  if (document.hidden || !Recognition || finishingStop) return;
   if (wantActive === active) return;
   lastMediaAction = Date.now(); toggle();
 }
@@ -115,10 +116,10 @@ function renderNotes() {
 function state(kind, title, help) {
   $('dot').dataset.state = kind; $('status').textContent = title; $('help').textContent = help;
   $('start').classList.toggle('active', active); $('start').setAttribute('aria-pressed', String(active));
-  $('startLabel').textContent = active ? 'Stop Dictating' : 'Start Dictating';
+  $('startLabel').textContent = finishingStop ? 'Finishing Note…' : active ? 'Stop Dictating' : 'Start Dictating';
   $('startHint').textContent = active ? 'Tap, Spacebar or media pause to stop' : 'Tap, Spacebar or media play';
-  $('start').disabled = !Recognition || (!active && !!cycle);
-  $('testAudio').disabled = !hasTTS || active || !!cycle || !!playback;
+  $('start').disabled = !Recognition || finishingStop || (!active && !!cycle);
+  $('testAudio').disabled = !hasTTS || active || finishingStop || !!cycle || !!playback;
   syncMedia();
 }
 function updateRate() { $('rateValue').textContent = Number($('rate').value).toFixed(2) + '×'; }
@@ -137,16 +138,43 @@ async function holdScreen() {
 }
 function releaseScreen() { const lock = wakeLock; wakeLock = null; if (lock) lock.release().catch(()=>{}); }
 function cancelPlayback() {
+  autoReading = false;
   if (!playback) return;
   const p = playback; playback = null; clearTimeout(p.timer); clearTimeout(p.startTimer);
   p.utterance.onstart = p.utterance.onend = p.utterance.onerror = null;
   synth.cancel();
 }
 function halt(message = 'Dictation stopped.', kind = 'idle') {
-  active = false; clearTimeout(restartTimer); restartTimer = null;
+  active = false; finishingStop = false; pendingRead = null; clearTimeout(restartTimer); restartTimer = null;
   manualPending = null; manualNote = null; cancelPlayback(); releaseScreen(); renderNotes();
   if (cycle) requestEnd(cycle);
   state(kind, kind === 'error' ? 'Dictation unavailable' : 'Ready', message);
+}
+function finishStop() {
+  finishingStop = false; pendingRead = null; autoReading = false; releaseScreen();
+  state('idle','Ready','Dictation stopped. Press Start to dictate another note.');
+}
+function stopAndRead() {
+  if (!active || finishingStop) return;
+  active = false; finishingStop = true;
+  if (mediaCarrier) mediaCarrier.pause();
+  if (cycle) {
+    state('waiting','Finishing note…','Saving and reading the final note before stopping.');
+    requestEnd(cycle);
+    return;
+  }
+  // A note may already be saved and waiting for its read-back timer.
+  if (pendingRead !== null) {
+    state('waiting','Preparing final read-back…','The microphone will stay off.');
+    return;
+  }
+  // Do not interrupt or duplicate a read-back already in progress.
+  if (autoReading && playback) {
+    state('reading','Reading final note…','The microphone will stay off.');
+    return;
+  }
+  clearTimeout(restartTimer); restartTimer = null;
+  cancelPlayback(); finishStop();
 }
 function queueListen(delay = 350) {
   clearTimeout(restartTimer);
@@ -181,14 +209,16 @@ function speakText(text, done, fallback = false) {
   audioStatus('Starting speech playback…');
   try { synth.resume(); synth.speak(utterance); } catch(err) { finish(err.message || 'Playback error'); }
 }
-function playThenListen(text, force = false) {
-  if (!active) return;
-  if (!hasTTS || (!force && !$('auto').checked)) { audioStatus(hasTTS ? 'Auto-read back is OFF. Turn it on to hear new notes.' : 'Speech playback unavailable.'); queueListen(150); return; }
-  state('reading','Reading back…','Microphone paused. Wait until listening resumes.');
+function playThenListen(text, force = false, isNote = true) {
+  if (!active && !finishingStop) return;
+  if (!hasTTS || (!force && !$('auto').checked)) { audioStatus(hasTTS ? 'Auto-read back is OFF. Turn it on to hear new notes.' : 'Speech playback unavailable.'); if(finishingStop) finishStop(); else queueListen(150); return; }
+  autoReading = isNote;
+  state('reading',finishingStop ? 'Reading final note…' : 'Reading back…',finishingStop ? 'The microphone will stay off.' : 'Microphone paused. Wait until listening resumes.');
   speakText(text, error => {
     if (error) { audioStatus('Read-back failed: '+error+'. Check Android text-to-speech and media volume.'); tell('Read-back failed. Your note is still saved.'); }
     else { audioPrimed=true; audioStatus('Speech playback completed.'); }
-    if (active) queueListen(900);
+    autoReading = false;
+    if (finishingStop) finishStop(); else if (active) queueListen(900);
   });
 }
 function replayNote(i) {
@@ -229,19 +259,19 @@ function scheduleReadBack(text) {
   state('waiting','Preparing read-back…','Waiting for the microphone audio route to release.');
   if (mediaCarrier) mediaCarrier.pause();
   audioStatus('Note saved. Starting automatic read-back…');
-  clearTimeout(restartTimer);
-  restartTimer=setTimeout(()=>{restartTimer=null;if(active)playThenListen(text);},1200);
+  clearTimeout(restartTimer); pendingRead = text;
+  restartTimer=setTimeout(()=>{restartTimer=null;const next=pendingRead;pendingRead=null;if((active||finishingStop)&&next!==null)playThenListen(next);},1200);
 }
 function processNote(text) {
   const command = text.toLowerCase().replace(/[.!?,;:]+/g,'').replace(/\s+/g,' ').trim();
   if (command === 'undo' || command === 'delete last' || command === 'delete last note' || command === 'undo last') {
     const removed = removeLast(); tell(removed ? 'Last note deleted.' : 'No notes to delete.');
-    if (active) scheduleReadBack(removed ? 'Last note deleted.' : 'No notes to delete.');
+    if (active || finishingStop) scheduleReadBack(removed ? 'Last note deleted.' : 'No notes to delete.');
   } else if (command === 'stop dictating' || command === 'stop dictation') {
     halt('Stopped by voice command.');
   } else {
     notes.push(text); persist(); renderNotes(); tell('Note saved.');
-    if (active) scheduleReadBack(text);
+    if (active || finishingStop) scheduleReadBack(text);
   }
 }
 function resetPause(c) {
@@ -280,9 +310,10 @@ function finishCycle(c) {
     return;
   }
   if (text) {
-    idleCount = 0; const wasActive = active; processNote(text);
+    idleCount = 0; const wasActive = active || finishingStop; processNote(text);
     if (!wasActive) state('idle','Ready','Dictation stopped. Your notes are saved on this page.');
   }
+  else if (finishingStop) finishStop();
   else if (active) { idleCount++; queueListen(Math.min(1500, 400 + idleCount * 100)); }
   else state('idle','Ready','Start again whenever you are ready.');
 }
@@ -324,14 +355,14 @@ function beginCycle() {
   try { rec.start(); } catch (err) { cycle = null; halt(`Could not start the microphone: ${err.message || err.name}.`, 'error'); }
 }
 function toggle() {
-  if (active) { halt('Stopping. Any pending transcript will be saved.'); return; }
-  if (!Recognition || cycle) return;
+  if (active) { stopAndRead(); return; }
+  if (!Recognition || cycle || finishingStop) return;
   if (location.protocol === 'file:') tell('If the microphone fails, serve this file over HTTPS or localhost.', true);
   clearTimeout(restartTimer); restartTimer=null; manualPending=null; manualNote=null;
   if (playback) cancelPlayback(); renderNotes();
   active = true; idleCount = 0; enableMedia(); syncMedia(); holdScreen();
   // Prime Android speech playback inside the first user gesture, before opening the microphone.
-  if (hasTTS && $('auto').checked && !audioPrimed) playThenListen('Ready to dictate.');
+  if (hasTTS && $('auto').checked && !audioPrimed) playThenListen('Ready to dictate.',false,false);
   else beginCycle();
 }
 $('start').addEventListener('click', toggle);
@@ -348,7 +379,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault(); toggle();
 });
 $('undo').addEventListener('click', () => {
-  if (removeLast()) { tell('Last note deleted.'); if (active && playback) { cancelPlayback(); queueListen(500); } else if (!active && (playback || manualPending || manualNote !== null)) halt('Last note deleted.'); }
+  if (removeLast()) { tell('Last note deleted.'); if (finishingStop) halt('Last note deleted.'); else if (active && (playback || pendingRead!==null)) { pendingRead=null; cancelPlayback(); queueListen(500); } else if (!active && (playback || manualPending || manualNote !== null)) halt('Last note deleted.'); }
 });
 $('clear').addEventListener('click', () => {
   if (!notes.length) return;
@@ -369,11 +400,11 @@ $('copy').addEventListener('click', async () => {
     tell(ok ? 'All notes copied.' : 'Clipboard access failed. Select and copy the notes manually.');
   }
 });
-$('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
+$('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && finishingStop) { if(!cycle){ clearTimeout(restartTimer); restartTimer=null; cancelPlayback(); finishStop(); } } else if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (active || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
-window.addEventListener('pagehide', () => { active = false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
+window.addEventListener('pagehide', () => { active = false; finishingStop=false; pendingRead=null; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
 window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
 renderNotes(); updateRate();
 audioStatus($('auto').checked ? 'Auto-read back is ON. Tap Test Audio to verify playback.' : 'Auto-read back is OFF. Turn it on to hear new notes.');
