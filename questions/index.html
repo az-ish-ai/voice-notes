@@ -62,7 +62,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 </head>
 <body>
 <main>
-<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Question workspace <small>v3.1 experimental</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
+<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Question workspace <small>v3.2 experimental</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -74,7 +74,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 <div class="notes-head"><h2 id="questionHeading">Current question</h2><button id="addQuestion" type="button" class="smallControl">+ Question</button></div>
 <p id="questionPosition" class="muted questionPosition">General notes</p>
 <p id="currentQuestion" class="currentQuestion">Add a question to start a separate answer section.</p>
-<div class="questionActions"><button id="playQuestion" type="button" class="smallControl" disabled>▶ Read question</button><button id="editQuestion" type="button" class="smallControl" disabled>Edit</button></div>
+<div class="questionActions"><button id="playQuestion" type="button" class="smallControl" disabled>▶ Read question</button><button id="playAnswers" type="button" class="smallControl" disabled>▶ All answers</button><button id="editQuestion" type="button" class="smallControl" disabled>Edit</button></div>
 <details id="questionPicker"><summary id="questionSummary">Questions (0)</summary><div id="questionList"></div><p class="hint">Finish dictation before changing questions.</p></details>
 </section>
 <section class="panel dictationPanel" aria-label="Dictation controls">
@@ -101,11 +101,11 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 <dialog id="questionDialog" aria-labelledby="questionDialogTitle"><form id="questionForm"><h2 id="questionDialogTitle">Add question</h2><label class="muted" for="questionInput">Type or paste your question</label><textarea id="questionInput" rows="4" required placeholder="What would you like to answer?"></textarea><div class="questionActions"><button id="cancelQuestion" type="button">Cancel</button><button id="saveQuestion" type="submit">Save question</button></div></form></dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <div class="notes-head"><h2 id="helpTitle">How to use Voice Notes</h2><button id="closeHelp" type="button" aria-label="Close help">Close</button></div>
-<h3>Questions</h3><p>Tap + Question to type or paste a question. Choose a question in the expandable Questions list to work on its separate notes. Read question plays it aloud without recording it. Finish dictation before switching questions. Copy All Notes, Undo and Clear All operate only on the selected question or General notes. This experimental workspace uses separate local storage from the original app.</p>
+<h3>Questions</h3><p>All answers plays the saved notes in the selected section from first to last. Question and answer review keep the microphone off until you restart dictation.</p><p>Tap + Question to type or paste a question. Choose a question in the expandable Questions list to work on its separate notes. Read question plays it aloud without recording it. Finish dictation before switching questions. Copy All Notes, Undo and Clear All operate only on the selected question or General notes. This experimental workspace uses separate local storage from the original app.</p>
 <h3>Dictation</h3><p>Tap Start Dictating and speak. Your words appear live. With Auto-finish enabled, pause for about two seconds to save a note and hear it back. Turn Auto-finish off before starting to speak freely across pauses; Stop Dictating saves and reads back your entire note. Auto-read back must also be enabled to hear it. In manual mode, standalone voice commands are evaluated when you stop. Wait for read-back to finish before speaking again.</p>
 <h3>Replay the latest note</h3><p>Tap Play at the bottom-left of the latest-note box to hear the full saved note, including all Abridge additions. Or start dictation and stop without saying anything. Both shortcuts replay the whole latest note even when Auto-read back is off. Finish any unsaved dictation before using Play. No blank note is created.</p>
 <h3>Continue a note</h3><p>Tap Abridge Last Note, or start your next dictation by saying “Abridge” followed by the additional text. The next dictation extends your previous note; only the new text is read back.</p>
-<h3>Hands-free controls</h3><ul><li>Single media-button press: start or stop dictation.</li><li>Two quick presses (within 400 ms, or a headset next-track command): Abridge the last note and start dictation if needed.</li><li>Spacebar: start or stop dictation when not using another control.</li></ul><p>Media controls are experimental and depend on your headset, Android and Chrome. Keep the app visible. If the media button is not detected, try the Headset media session setting.</p>
+<h3>Hands-free controls</h3><ul><li>Single media-button press: start or stop dictation.</li><li>Two quick presses (or Next Track): Abridge the last note.</li><li>Three quick presses (or Previous Track): Read the current question.</li><li>Four quick presses: Play every saved answer in the current section, in order. Keep successive clicks within 400 ms. Some headsets only send track commands, so four clicks may not reach Chrome; use All answers on screen in that case.</li><li>Spacebar: start or stop dictation when not using another control.</li></ul><p>Media controls are experimental and depend on your headset, Android and Chrome. Keep the app visible. If the media button is not detected, try the Headset media session setting.</p>
 <h3>Voice commands</h3><p>Say “Undo”, “Delete last”, or “Stop dictating” by themselves.</p>
 <h3>Saved notes</h3><p>Tap a saved note to replay it, use Copy or Delete for individual notes, or select multiple notes to copy them together. Notes are saved locally in this browser.</p>
 </dialog>
@@ -118,7 +118,7 @@ const hasTTS = !!(synth && window.SpeechSynthesisUtterance);
 const KEY = 'voice-notes.questions.v3';
 const PAUSE = 2000;
 const LANG = 'en-CA';
-let notes = [], storageOK = true, generalNotes=[], questions=[], currentQuestionId=null, editingQuestionId=null, questionPlaying=false;
+let notes = [], storageOK = true, generalNotes=[], questions=[], currentQuestionId=null, editingQuestionId=null, questionPlaying=false, answersPlaying=false, reviewPending=null;
 const validNotes=value=>Array.isArray(value)?value.filter(n=>typeof n==='string'&&n.trim()):[];
 function currentQuestion(){return questions.find(q=>q.id===currentQuestionId)||null;}
 try {
@@ -148,9 +148,9 @@ function syncMedia() {
   if (useCarrier && mediaCarrier.paused) mediaCarrier.play().catch(()=>{});
   else if (!useCarrier && !mediaCarrier.paused) mediaCarrier.pause();
 }
-const MEDIA_DOUBLE_MS=400;
-let mediaPressTimer=null, mediaFirst=null, lastMediaSignal=null;
-function cancelMediaPress(){clearTimeout(mediaPressTimer);mediaPressTimer=null;mediaFirst=null;}
+const MEDIA_GAP_MS=400;
+let mediaPressTimer=null, mediaFirst=null, mediaCount=0, lastMediaSignal=null;
+function cancelMediaPress(){clearTimeout(mediaPressTimer);mediaPressTimer=null;mediaFirst=null;mediaCount=0;}
 function mediaSignalDuplicate(kind,source){
   const now=Date.now(), last=lastMediaSignal;
   if(last&&last.source!==source&&now-last.time<80&&(last.kind===kind||last.kind==='toggle'||kind==='toggle'))return true;
@@ -165,27 +165,30 @@ function mediaAbridge(){
 function mediaAction(kind,source='session'){
   if(document.hidden||!Recognition||finishingStop||$('questionDialog').open)return;
   if(mediaSignalDuplicate(kind,source))return;
+  // Some headsets deliver track commands instead of the individual clicks.
   if(kind==='next'){mediaAbridge();return;}
+  if(kind==='previous'){cancelMediaPress();requestReview('question');return;}
   if(kind==='stop'){cancelMediaPress();if(active)toggle();return;}
-  if(mediaFirst!==null){
-    if(notes.length){mediaAbridge();return;}
-    // No previous note: treat the pair as one ordinary media press.
-    return;
-  }
-  mediaFirst=kind;
+  if(mediaCount===0)mediaFirst=kind;
+  mediaCount++;
+  clearTimeout(mediaPressTimer);
+  if(mediaCount>=4){cancelMediaPress();requestReview('answers');return;}
   mediaPressTimer=setTimeout(()=>{
-    const first=mediaFirst;cancelMediaPress();
+    const first=mediaFirst,count=mediaCount;cancelMediaPress();
     if(document.hidden||!Recognition||finishingStop||first===null)return;
+    if(count===3){requestReview('question');return;}
+    if(count===2&&notes.length){mediaAbridge();return;}
     if(first==='toggle'||(first==='play'&&!active)||(first==='pause'&&active))toggle();
-  },MEDIA_DOUBLE_MS);
+  },MEDIA_GAP_MS);
 }
 function enableMedia() {
   if (mediaReady || !navigator.mediaSession) return;
   const ms = navigator.mediaSession;
-  try { ms.metadata = new MediaMetadata({title:'Voice Notes',artist:'Play / pause dictation · Next: Abridge'}); } catch {}
+  try { ms.metadata = new MediaMetadata({title:'Voice Notes',artist:'Next: Abridge · Previous: question'}); } catch {}
   try { ms.setActionHandler('play',()=>mediaAction('play')); ms.setActionHandler('pause',()=>mediaAction('pause')); } catch { return; }
   try { ms.setActionHandler('stop',()=>mediaAction('stop')); } catch {}
   try { ms.setActionHandler('nexttrack',()=>mediaAction('next')); } catch {}
+  try { ms.setActionHandler('previoustrack',()=>mediaAction('previous')); } catch {}
   mediaReady = true;
   // A silent, local WAV provides an actual media element for browsers that require one.
   // No network requests, recording, or audible sound are generated by this element.
@@ -342,6 +345,9 @@ function updateQuestionControls(){
   $('addQuestion').disabled=busy;
   $('editQuestion').disabled=busy||!q;
   $('playQuestion').disabled=busy||!q||!hasTTS;
+  $('playAnswers').disabled=busy||!hasTTS||!notes.length;
+  $('playAnswers').textContent=answersPlaying?'■ Stop answers':'▶ All answers';
+  $('playAnswers').setAttribute('aria-pressed',String(answersPlaying));
   $('playQuestion').textContent=questionPlaying?'■ Stop question':'▶ Read question';
   $('playQuestion').setAttribute('aria-pressed',String(questionPlaying));
   for(const button of $('questionList').querySelectorAll('button'))button.disabled=busy;
@@ -401,17 +407,52 @@ function deleteQuestion(id){
   if(currentQuestionId===id)selectQuestion(null);
   questions=questions.filter(item=>item.id!==id);persist();renderNotes();return true;
 }
-function readQuestion(){
-  const q=currentQuestion();if(!q||!hasTTS||questionBusy())return;
-  if(questionPlaying){halt('Question playback stopped.');return;}
-  halt('Preparing question playback.');
-  questionPlaying=true;state('reading','Reading question…','Press Start when you are ready to answer.');
-  speakText(q.text,error=>{
-    questionPlaying=false;
-    audioStatus(error?'Question playback failed: '+error:'Question playback completed.');
-    if(!active)state('idle','Ready','Press Start to answer or read the question again.');
-  });
+function requestReview(kind){
+  cancelMediaPress();
+  if(!hasTTS||finishingStop||$('questionDialog').open)return;
+  if(kind==='question'&&!currentQuestion()){tell('Select a question first.');return;}
+  if(kind==='answers'&&!notes.length&&!joinDraft(manualDraft,cycle?.final||'',cycle?.interim||'')){tell('No saved answers to play.');return;}
+  if((kind==='question'&&questionPlaying)||(kind==='answers'&&answersPlaying)){halt('Playback stopped.');return;}
+  if(cycle){
+    active=false;finishingStop=true;pendingRead=null;clearTimeout(restartTimer);restartTimer=null;
+    cancelPlayback();reviewPending=kind;
+    state('waiting','Finishing dictation…','Saving your answer before playback.');
+    requestEnd(cycle);return;
+  }
+  // If Chrome is between recognition sessions, preserve the accumulated answer.
+  if(manualDraft){const text=manualDraft;manualDraft='';saveDictatedText(text);}
+  halt('Preparing playback.');
+  beginReview(kind);
 }
+function beginReview(kind){
+  const q=currentQuestion();
+  if(kind==='question'){
+    if(!q)return;
+    questionPlaying=true;
+    state('reading','Reading question…','Press Start when you are ready to answer.');
+    speakText(q.text,error=>{
+      questionPlaying=false;
+      audioStatus(error?'Question playback failed: '+error:'Question playback completed.');
+      if(!active)state('idle','Ready','Press Start to answer or read the question again.');
+    });
+    return;
+  }
+  const batch=[...notes];
+  if(!batch.length){tell('No saved answers to play.');return;}
+  answersPlaying=true;
+  const next=i=>{
+    if(!answersPlaying||active)return;
+    if(i>=batch.length){answersPlaying=false;audioStatus('All answers played.');state('idle','Ready','Press Start to dictate again.');return;}
+    state('reading','Playing answer '+(i+1)+' of '+batch.length+'…','Press Start to interrupt and resume dictation.');
+    speakText(batch[i],error=>{
+      if(!answersPlaying)return;
+      if(error){answersPlaying=false;audioStatus('Answer playback failed: '+error);state('idle','Ready','Press All answers to retry.');return;}
+      next(i+1);
+    });
+  };
+  next(0);
+}
+function readQuestion(){requestReview('question');}
 function updateRate() { $('rateValue').textContent = Number($('rate').value).toFixed(2) + '×'; }
 function updateVolume() { $('volumeValue').textContent = Number($('volume').value) + '%'; }
 function deleteNote(i) {
@@ -448,7 +489,7 @@ async function holdScreen() {
 }
 function releaseScreen() { const lock = wakeLock; wakeLock = null; if (lock) lock.release().catch(()=>{}); }
 function cancelPlayback() {
-  autoReading = false;questionPlaying=false;
+  autoReading = false;questionPlaying=false;answersPlaying=false;reviewPending=null;
   if (!playback) return;
   const p = playback; playback = null; clearTimeout(p.timer); clearTimeout(p.startTimer);
   p.utterance.onstart = p.utterance.onend = p.utterance.onerror = null;
@@ -651,6 +692,14 @@ function finishCycle(c) {
   clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); cycle = null;
   const text=joinDraft(manualDraft,c.final,c.interim);
   manualDraft='';
+  if(reviewPending){
+    const kind=reviewPending;reviewPending=null;
+    if(text)saveDictatedText(text);
+    finishStop();
+    if(c.fatal){tell(c.error,true);return;}
+    restartTimer=setTimeout(()=>{restartTimer=null;if(!active&&!cycle&&!document.hidden)beginReview(kind);},1200);
+    return;
+  }
   // Chrome may end a recognition session itself. Retain the unsaved draft and
   // resume listening without triggering playback until the user presses Stop.
   if(!$('autoFinish').checked&&active&&!finishingStop&&!c.fatal&&!manualPending){
@@ -725,7 +774,7 @@ function toggle() {
   if (!Recognition || cycle || finishingStop) return;
   if (location.protocol === 'file:') tell('If the microphone fails, serve this file over HTTPS or localhost.', true);
   clearTimeout(restartTimer); restartTimer=null; manualPending=null; manualNote=null;
-  if (playback) cancelPlayback(); renderNotes();
+  cancelPlayback(); renderNotes();
   active = true; sessionHadText=false; idleCount = 0; enableMedia(); syncMedia(); holdScreen();
   // Open the microphone immediately without a spoken startup prompt.
   beginCycle();
@@ -735,6 +784,7 @@ $('editQuestion').addEventListener('click',()=>openQuestionEditor(true));
 $('cancelQuestion').addEventListener('click',()=>{$('questionDialog').close();editingQuestionId=null;});
 $('questionForm').addEventListener('submit',event=>{event.preventDefault();if(saveQuestionText($('questionInput').value))$('questionDialog').close();});
 $('playQuestion').addEventListener('click',readQuestion);
+$('playAnswers').addEventListener('click',()=>requestReview('answers'));
 $('start').addEventListener('click', toggle);
 $('abridge').addEventListener('click',toggleAbridge);
 $('playLatest').addEventListener('click',()=>{if(!$('playLatest').disabled)replayNote(notes.length-1);});
@@ -743,7 +793,7 @@ $('openHelp').addEventListener('click',()=>{$('helpDialog').showModal();});
 $('closeHelp').addEventListener('click',()=>{$('helpDialog').close();});
 document.addEventListener('keydown', event => {
   if (event.repeat) return;
-  const mediaKeys={MediaPlayPause:'toggle',MediaPlay:'play',MediaPause:'pause',MediaStop:'stop',MediaTrackNext:'next',MediaNextTrack:'next'};
+  const mediaKeys={MediaPlayPause:'toggle',MediaPlay:'play',MediaPause:'pause',MediaStop:'stop',MediaTrackNext:'next',MediaNextTrack:'next',MediaTrackPrevious:'previous',MediaPreviousTrack:'previous'};
   const mediaKind=mediaKeys[event.key]||mediaKeys[event.code];
   if(mediaKind){event.preventDefault();mediaAction(mediaKind,'keyboard');return;}
   if ($('helpDialog').open || $('questionDialog').open) return;
