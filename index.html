@@ -16,7 +16,7 @@
 #latestPanel{border-color:#557a6c;background:#17251f;padding:14px 16px}
 .latestHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.latestHeader h2{color:var(--accent);font-size:.9rem;letter-spacing:.055em;text-transform:uppercase}.latestHeader span{font-size:.8rem;color:var(--muted)}
 #latestViewport{height:clamp(110px,26vh,230px);height:clamp(110px,26dvh,230px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-width:0}
-#latestText{font-size:clamp(20px,6vw,42px);font-weight:650;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:0;letter-spacing:-.02em}
+#latestText{font-size:clamp(18px,5vw,34px);font-weight:650;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:0;letter-spacing:-.02em}
 #latestText.placeholder{font-size:18px!important;font-weight:450;letter-spacing:0;color:var(--muted)}
 #latestOverflow{font-size:.75rem;color:var(--muted);margin-top:6px}
 @media(max-width:600px){main{padding-top:12px}header{margin-bottom:12px}header h1{font-size:1.55rem}header p{font-size:.82rem}.topDeck{gap:10px}#latestPanel{padding:12px}}
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.7</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.8</small></p></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -45,6 +45,7 @@
 <section class="panel settings" aria-label="Playback settings">
 <div class="setting"><div><strong>Auto-read back</strong><p class="muted">Hear each completed note.</p></div><label class="switch"><input id="auto" type="checkbox" aria-label="Auto-read back" checked><span class="track" aria-hidden="true"></span></label></div>
 <div><label for="rate" class="rate-label">Playback speed <output id="rateValue" for="rate">1.00×</output></label><input id="rate" type="range" min="0.5" max="2" step="0.05" value="1"><div style="display:flex;justify-content:space-between" class="muted"><small>Slower</small><small>Faster</small></div></div>
+<div><label for="volume" class="rate-label">Playback volume <output id="volumeValue" for="volume">100%</output></label><input id="volume" type="range" min="0" max="100" step="1" value="100"><div style="display:flex;justify-content:space-between" class="muted"><small>Silent</small><small>Maximum</small></div><p class="hint" style="margin-top:4px">Controls spoken playback only, relative to your phone’s media volume. Applies to the next playback.</p></div>
 <button id="testAudio" type="button">Test Audio</button><p id="audioStatus" class="muted" role="status">Test your phone’s speech playback before dictating.</p>
 <div class="setting"><div><strong>Headset media session</strong><p class="muted">Experimental. Enable if your play/pause button is not detected. May affect audio routing.</p></div><label class="switch"><input id="headset" type="checkbox" aria-label="Headset media session"><span class="track" aria-hidden="true"></span></label></div>
 <p class="hint">Media keys are supported where the browser delivers them. The optional headset session uses a silent audio track only while listening.</p>
@@ -68,6 +69,7 @@ try {
   $('auto').checked = saved.auto !== false;
   $('headset').checked = saved.headset === true;
   if (typeof saved.rate === 'number' && Number.isFinite(saved.rate)) $('rate').value = Math.max(.5, Math.min(2, saved.rate));
+  if (typeof saved.volume === 'number' && Number.isFinite(saved.volume)) $('volume').value = Math.round(Math.max(0, Math.min(100, saved.volume)));
 } catch { storageOK = false; }
 let active = false, cycle = null, restartTimer = null, playback = null, wakeLock = null, idleCount = 0;
 let finishingStop = false, pendingRead = null, autoReading = false;
@@ -115,7 +117,7 @@ function tell(message, persistent = false) {
   if (!persistent) feedbackTimer = setTimeout(() => { $('feedback').textContent = storageOK ? '' : 'Local saving unavailable. Copy notes before leaving.'; }, 5500);
 }
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value), headset:$('headset').checked})); storageOK = true; }
+  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value), volume:Number($('volume').value), headset:$('headset').checked})); storageOK = true; }
   catch { storageOK = false; tell('Local saving unavailable. Copy notes before leaving.', true); }
 }
 const selectedNotes = new Set();
@@ -130,7 +132,7 @@ let latestShown = null, latestCount = -1, latestFitFrame = null;
 function fitLatest() {
   const viewport = $('latestViewport'), p = $('latestText');
   if (!notes.length || !viewport.clientHeight || !viewport.clientWidth) { $('latestOverflow').hidden=true; return; }
-  const min = 18, max = Math.min(48, Math.max(24, Math.floor(viewport.clientWidth/8)));
+  const min = 18, max = Math.min(34, Math.max(24, Math.floor(viewport.clientWidth/10)));
   let low=min, high=max, best=min;
   while(low<=high){
     const size=Math.floor((low+high)/2);
@@ -200,6 +202,7 @@ function state(kind, title, help) {
   syncMedia();
 }
 function updateRate() { $('rateValue').textContent = Number($('rate').value).toFixed(2) + '×'; }
+function updateVolume() { $('volumeValue').textContent = Number($('volume').value) + '%'; }
 function deleteNote(i) {
   if (!Number.isInteger(i) || i<0 || i>=notes.length) return false;
   if (!window.confirm('Delete note '+(i+1)+'? This cannot be undone.')) return false;
@@ -284,7 +287,7 @@ function speakText(text, done, fallback = false) {
   const voice = fallback ? null : chooseVoice();
   if (voice) utterance.voice = voice;
   utterance.lang = voice ? voice.lang.replace(/_/g,'-') : 'en-US';
-  utterance.rate = Number($('rate').value); utterance.volume = 1;
+  utterance.rate = Number($('rate').value); utterance.volume = Math.max(0, Math.min(1, Number($('volume').value)/100));
   const p = {utterance, timer:null, startTimer:null}; playback = p;
   const finish = (error = '') => {
     if (playback !== p) return;
@@ -507,10 +510,11 @@ $('closeCopy').addEventListener('click',()=>{$('copyFallback').hidden=true;$('co
 $('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && finishingStop) { if(!cycle){ clearTimeout(restartTimer); restartTimer=null; cancelPlayback(); finishStop(); } } else if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
+$('volume').addEventListener('input', () => { updateVolume(); persist(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
 window.addEventListener('pagehide', () => { active = false; finishingStop=false; pendingRead=null; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
 window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
-renderNotes(); updateRate();
+renderNotes(); updateRate(); updateVolume();
 window.addEventListener('resize',queueLatestFit);
 if(typeof ResizeObserver!=='undefined'){const latestObserver=new ResizeObserver(queueLatestFit);latestObserver.observe($('latestViewport'));}
 audioStatus($('auto').checked ? 'Auto-read back is ON. Tap Test Audio to verify playback.' : 'Auto-read back is OFF. Turn it on to hear new notes.');
