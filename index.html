@@ -8,11 +8,12 @@
 <style>
 :root{color-scheme:dark;--bg:#10151d;--panel:#1b2430;--line:#3b495a;--text:#f4f7fb;--muted:#b7c4d3;--accent:#a9f5cb;--dark:#12251b;--danger:#ffd0cc;font:16px/1.5 system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:720px;margin:auto;padding:24px 16px max(32px,env(safe-area-inset-bottom))}h1{font-size:2rem;line-height:1.1;margin:0 0 6px;letter-spacing:-.04em}h2{font-size:1.15rem;margin:0}.muted{color:var(--muted)}p{margin:0}header{margin-bottom:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}.status{display:flex;align-items:center;gap:10px;font-weight:750;font-size:1.15rem}.dot{width:13px;height:13px;border-radius:50%;background:#9caaba;flex:none}.dot[data-state=listening]{background:#91f2b9;box-shadow:0 0 0 5px #91f2b923}.dot[data-state=reading]{background:#fcd88d}.dot[data-state=error]{background:#ff9991}.status-help{margin:8px 0 16px;min-height:3em}.draft{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);border-left:3px solid var(--line);padding:8px 12px;margin:0 0 16px}.draft:empty{display:none}button,input{font:inherit}button{border:1px solid var(--line);border-radius:14px;min-height:60px;padding:12px 16px;background:#273341;color:var(--text);font-weight:750;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fcd88d;outline-offset:4px}button:disabled{opacity:.5;cursor:not-allowed}.primary{width:100%;min-height:104px;background:var(--accent);color:var(--dark);border:0;font-size:1.5rem;display:grid;place-content:center;gap:3px}.primary.active{background:#fbd3cd;color:#421e1b}.primary small{font-size:.8rem;font-weight:600;opacity:.85}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.actions .danger{color:var(--danger)}.settings{display:grid;gap:16px}.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}.setting strong{display:block}.switch{display:inline-flex;align-items:center;flex:none;position:relative;min-height:48px;cursor:pointer}.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.track{width:58px;height:34px;border:2px solid #8190a0;background:#354353;border-radius:30px;display:flex;align-items:center;padding:3px;pointer-events:none}.track:before{content:'';width:24px;height:24px;background:#e1e8ef;border-radius:50%;transition:transform .15s}.switch input:checked+.track{background:var(--accent);border-color:var(--accent)}.switch input:checked+.track:before{background:var(--dark);transform:translateX(24px)}.switch input:focus-visible+.track{outline:3px solid #fcd88d;outline-offset:4px}input[type=range]{width:100%;accent-color:var(--accent);min-height:44px;margin:0}.rate-label{display:flex;justify-content:space-between;align-items:center;font-weight:700}output{font-variant-numeric:tabular-nums;color:var(--accent)}.notes-head{display:flex;justify-content:space-between;align-items:center;gap:8px}ol{padding:0;list-style:none;margin:12px 0 0;display:grid;gap:9px}li{display:grid;grid-template-columns:32px 1fr;gap:8px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:#141d27}li span:first-child{font-variant-numeric:tabular-nums;color:var(--accent);font-size:.85rem;padding-top:2px}li span:last-child{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.empty{padding:18px 0 4px}.feedback{min-height:1.5em;margin-top:12px;color:var(--accent);font-size:.9rem}.hint{font-size:.85rem;color:var(--muted);margin-top:12px}details{font-size:.85rem;color:var(--muted);margin-top:12px}summary{cursor:pointer;padding:8px 0}details p{margin:6px 0} [hidden]{display:none!important}@media(max-width:360px){main{padding:16px 10px}.panel{padding:13px}.primary{font-size:1.3rem}.actions{gap:7px}button{padding:10px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#notes li{display:block;padding:0}#notes .notePlay{width:100%;display:grid;grid-template-columns:30px 1fr 28px;align-items:center;gap:8px;text-align:left;background:transparent;border:0;min-height:66px;font-weight:500;padding:14px 10px}#notes .notePlay .noteText{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}#notes .notePlay .playIcon{color:var(--accent);font-size:1.1rem;text-align:center}#notes .notePlay[aria-pressed=true]{background:#273341}#notes .notePlay:disabled{cursor:default;opacity:1}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.1</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.2</small></p></header>
 <section class="panel" aria-label="Dictation controls">
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
@@ -26,9 +27,10 @@
 <div class="setting"><div><strong>Auto-read back</strong><p class="muted">Hear each completed note.</p></div><label class="switch"><input id="auto" type="checkbox" aria-label="Auto-read back" checked><span class="track" aria-hidden="true"></span></label></div>
 <div><label for="rate" class="rate-label">Playback speed <output id="rateValue" for="rate">1.00×</output></label><input id="rate" type="range" min="0.5" max="2" step="0.05" value="1"><div style="display:flex;justify-content:space-between" class="muted"><small>Slower</small><small>Faster</small></div></div>
 <button id="testAudio" type="button">Test Audio</button><p id="audioStatus" class="muted" role="status">Test your phone’s speech playback before dictating.</p>
-<p class="hint">Media play/pause: press Start once to activate the browser media session. Headset support depends on Android and the browser. Other media apps may take control.</p>
+<div class="setting"><div><strong>Headset media session</strong><p class="muted">Experimental. Enable if your play/pause button is not detected. May affect audio routing.</p></div><label class="switch"><input id="headset" type="checkbox" aria-label="Headset media session"><span class="track" aria-hidden="true"></span></label></div>
+<p class="hint">Media keys are supported where the browser delivers them. The optional headset session uses a silent audio track only while listening.</p>
 </section>
-<section class="panel" aria-label="Saved notes"><div class="notes-head"><h2>Notes <span class="muted" id="count">(0)</span></h2><button id="clear" type="button" class="danger" disabled>Clear All</button></div><p class="empty muted" id="empty">Your notes will appear here.</p><ol id="notes"></ol></section>
+<section class="panel" aria-label="Saved notes"><div class="notes-head"><h2>Notes <span class="muted" id="count">(0)</span></h2><button id="clear" type="button" class="danger" disabled>Clear All</button></div><p class="hint">Tap any note to hear it. Manual replay pauses dictation; press Start again to resume.</p><p class="empty muted" id="empty">Your notes will appear here.</p><ol id="notes"></ol></section>
 <details><summary>Browser, privacy &amp; usage</summary><p>Use Chrome on Android or desktop over HTTPS (or localhost). Microphone permission is required. Browser speech recognition may send audio to the browser provider and may require an internet connection. This app has no server or external scripts.</p><p>Notes and playback settings are stored in this browser when local storage is available. They do not sync between devices. Keep this page visible; background or locked-screen operation is not guaranteed.</p><p>Set up before moving. Do not interact with the screen while driving.</p></details>
 </main>
 <script>
@@ -45,17 +47,20 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
   if (Array.isArray(saved.notes)) notes = saved.notes.filter(n => typeof n === 'string' && n.trim());
   $('auto').checked = saved.auto !== false;
+  $('headset').checked = saved.headset === true;
   if (typeof saved.rate === 'number' && Number.isFinite(saved.rate)) $('rate').value = Math.max(.5, Math.min(2, saved.rate));
 } catch { storageOK = false; }
 let active = false, cycle = null, restartTimer = null, playback = null, wakeLock = null, idleCount = 0;
-let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, lastMediaAction = 0, audioPrimed = false;
+let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, lastMediaAction = 0, audioPrimed = false, manualPending = null, manualNote = null;
+// Off by default to isolate Android audio focus conflicts; the Media Session handlers still register.
 const audioStatus = message => { $('audioStatus').textContent = message; };
 function syncMedia() {
   if (!mediaReady) return;
   try { navigator.mediaSession.playbackState = active ? 'playing' : 'paused'; } catch {}
   if (!mediaCarrier) return;
-  if (active && mediaCarrier.paused) mediaCarrier.play().catch(()=>{});
-  else if (!active && !mediaCarrier.paused) mediaCarrier.pause();
+  const useCarrier = $('headset').checked && active && $('dot').dataset.state === 'listening' && !playback && !manualPending;
+  if (useCarrier && mediaCarrier.paused) mediaCarrier.play().catch(()=>{});
+  else if (!useCarrier && !mediaCarrier.paused) mediaCarrier.pause();
 }
 function mediaAction(wantActive) {
   if (document.hidden || !Recognition) return;
@@ -90,15 +95,19 @@ function tell(message, persistent = false) {
   if (!persistent) feedbackTimer = setTimeout(() => { $('feedback').textContent = storageOK ? '' : 'Local saving unavailable. Copy notes before leaving.'; }, 5500);
 }
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value)})); storageOK = true; }
+  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value), headset:$('headset').checked})); storageOK = true; }
   catch { storageOK = false; tell('Local saving unavailable. Copy notes before leaving.', true); }
 }
 function renderNotes() {
   const list = $('notes'); list.replaceChildren();
   notes.forEach((note, i) => {
-    const li = document.createElement('li'), number = document.createElement('span'), text = document.createElement('span');
+    const li = document.createElement('li'), button = document.createElement('button'), number = document.createElement('span'), text = document.createElement('span'), icon = document.createElement('span');
+    button.type = 'button'; button.className = 'notePlay'; button.disabled = !hasTTS;
+    button.setAttribute('aria-label', 'Play note '+(i+1)+': '+note);
+    button.setAttribute('aria-pressed',String(manualNote === i));
     number.textContent = String(i + 1).padStart(2, '0'); number.setAttribute('aria-hidden','true');
-    text.textContent = note; li.append(number, text); list.append(li);
+    text.textContent = note; text.className = 'noteText'; icon.className = 'playIcon'; icon.textContent = manualNote === i ? '■' : '▶'; icon.setAttribute('aria-hidden','true');
+    button.append(number,text,icon); button.addEventListener('click',()=>replayNote(i)); li.append(button); list.append(li);
   });
   $('count').textContent = `(${notes.length})`; $('empty').hidden = !!notes.length;
   $('undo').disabled = $('copy').disabled = $('clear').disabled = !notes.length;
@@ -135,7 +144,7 @@ function cancelPlayback() {
 }
 function halt(message = 'Dictation stopped.', kind = 'idle') {
   active = false; clearTimeout(restartTimer); restartTimer = null;
-  cancelPlayback(); releaseScreen();
+  manualPending = null; manualNote = null; cancelPlayback(); releaseScreen(); renderNotes();
   if (cycle) requestEnd(cycle);
   state(kind, kind === 'error' ? 'Dictation unavailable' : 'Ready', message);
 }
@@ -147,6 +156,7 @@ function queueListen(delay = 350) {
 }
 function speakText(text, done, fallback = false) {
   if (!hasTTS) { done('Speech synthesis unavailable'); return; }
+  if (mediaCarrier) mediaCarrier.pause();
   const utterance = new SpeechSynthesisUtterance(text);
   const voice = fallback ? null : chooseVoice();
   if (voice) utterance.voice = voice;
@@ -169,16 +179,39 @@ function speakText(text, done, fallback = false) {
   p.startTimer = setTimeout(()=>finish('Speech did not start'),8000);
   p.timer = setTimeout(()=>finish('Speech playback timed out'),Math.max(15000,text.length/(8*utterance.rate)*1000+12000));
   audioStatus('Starting speech playback…');
-  try { if(synth.paused) synth.resume(); synth.speak(utterance); } catch(err) { finish(err.message || 'Playback error'); }
+  try { synth.resume(); synth.speak(utterance); } catch(err) { finish(err.message || 'Playback error'); }
 }
 function playThenListen(text, force = false) {
   if (!active) return;
-  if (!hasTTS || (!force && !$('auto').checked)) { queueListen(150); return; }
+  if (!hasTTS || (!force && !$('auto').checked)) { audioStatus(hasTTS ? 'Auto-read back is OFF. Turn it on to hear new notes.' : 'Speech playback unavailable.'); queueListen(150); return; }
   state('reading','Reading back…','Microphone paused. Wait until listening resumes.');
   speakText(text, error => {
     if (error) { audioStatus('Read-back failed: '+error+'. Check Android text-to-speech and media volume.'); tell('Read-back failed. Your note is still saved.'); }
     else { audioPrimed=true; audioStatus('Speech playback completed.'); }
-    if (active) queueListen(650);
+    if (active) queueListen(900);
+  });
+}
+function replayNote(i) {
+  if (!hasTTS || typeof notes[i] !== 'string') return;
+  if (manualNote === i) { halt('Note playback stopped.'); return; }
+  const text = notes[i];
+  halt('Dictation paused for note playback.');
+  manualNote = i; renderNotes();
+  if (cycle) {
+    manualPending = {text,i};
+    state('waiting','Finishing dictation…','Your selected note will play after the microphone closes.');
+    return;
+  }
+  playManual(text,i);
+}
+function playManual(text,i) {
+  manualPending = null; manualNote = i;
+  state('reading','Playing note '+(i+1)+'…','Tap the same note to stop. Press Start to resume dictation.');
+  renderNotes(); $('testAudio').disabled = true;
+  speakText(text,error=>{
+    manualNote = null; renderNotes();
+    audioStatus(error ? 'Note playback failed: '+error : 'Note playback completed.');
+    if (!active) state('idle','Ready','Press Start to resume dictation or tap another note.');
   });
 }
 function testAudio() {
@@ -191,16 +224,24 @@ function testAudio() {
     if (!active) state('idle','Ready','Start dictating when ready.');
   });
 }
+function scheduleReadBack(text) {
+  if (!$('auto').checked || !hasTTS) { playThenListen(text); return; }
+  state('waiting','Preparing read-back…','Waiting for the microphone audio route to release.');
+  if (mediaCarrier) mediaCarrier.pause();
+  audioStatus('Note saved. Starting automatic read-back…');
+  clearTimeout(restartTimer);
+  restartTimer=setTimeout(()=>{restartTimer=null;if(active)playThenListen(text);},1200);
+}
 function processNote(text) {
   const command = text.toLowerCase().replace(/[.!?,;:]+/g,'').replace(/\s+/g,' ').trim();
   if (command === 'undo' || command === 'delete last' || command === 'delete last note' || command === 'undo last') {
     const removed = removeLast(); tell(removed ? 'Last note deleted.' : 'No notes to delete.');
-    if (active) playThenListen(removed ? 'Last note deleted.' : 'No notes to delete.');
+    if (active) scheduleReadBack(removed ? 'Last note deleted.' : 'No notes to delete.');
   } else if (command === 'stop dictating' || command === 'stop dictation') {
     halt('Stopped by voice command.');
   } else {
     notes.push(text); persist(); renderNotes(); tell('Note saved.');
-    if (active) { state('waiting','Preparing read-back…','Waiting for the microphone audio route to release.'); clearTimeout(restartTimer); restartTimer=setTimeout(()=>{restartTimer=null;playThenListen(text);},550); }
+    if (active) scheduleReadBack(text);
   }
 }
 function resetPause(c) {
@@ -225,9 +266,17 @@ function finishCycle(c) {
   if (cycle !== c) return;
   clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); cycle = null; $('draft').textContent = '';
   const text = [c.final.trim(), c.interim.trim()].filter(Boolean).join(' ');
-  if (c.fatal) {
+  if (c.fatal && !manualPending) {
     halt(c.error, 'error');
-    if (text) { notes.push(text); persist(); renderNotes(); tell('Partial transcript saved; check its accuracy.'); }
+    if (text) { notes.push(text); persist(); renderNotes(); tell('Partial transcript saved; check its accuracy.');
+      if (hasTTS && $('auto').checked) { const i=notes.length-1; manualNote=i; restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===i&&!active)playManual(text,i);},1200); }
+    }
+    return;
+  }
+  if (manualPending) {
+    const pending = manualPending; manualPending = null;
+    if (text) { notes.push(text); persist(); renderNotes(); }
+    restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===pending.i&&!active)playManual(pending.text,pending.i);},900);
     return;
   }
   if (text) {
@@ -265,7 +314,7 @@ function beginCycle() {
   rec.onerror = event => {
     if (cycle !== c) return;
     const error = event.error;
-    if (error === 'no-speech' || (error === 'aborted' && c.ending)) { requestEnd(c); return; }
+    if (error === 'no-speech' || (error === 'aborted' && (c.ending || c.final || c.interim))) { requestEnd(c); return; }
     c.fatal = true;
     c.error = ({'not-allowed':'Microphone access denied. Allow microphone permission in your browser and tap Start again.','service-not-allowed':'Speech recognition is blocked or unavailable in this browser.','audio-capture':'No microphone available. Check your audio input.','network':'Speech recognition network error. Check your connection and try again.','language-not-supported':'The speech recognition language is not supported.','aborted':'Speech recognition was interrupted. Tap Start to resume.'})[error] || `Speech recognition error (${error}). Tap Start to retry.`;
     requestEnd(c);
@@ -278,7 +327,8 @@ function toggle() {
   if (active) { halt('Stopping. Any pending transcript will be saved.'); return; }
   if (!Recognition || cycle) return;
   if (location.protocol === 'file:') tell('If the microphone fails, serve this file over HTTPS or localhost.', true);
-  if (playback) cancelPlayback();
+  clearTimeout(restartTimer); restartTimer=null; manualPending=null; manualNote=null;
+  if (playback) cancelPlayback(); renderNotes();
   active = true; idleCount = 0; enableMedia(); syncMedia(); holdScreen();
   // Prime Android speech playback inside the first user gesture, before opening the microphone.
   if (hasTTS && $('auto').checked && !audioPrimed) playThenListen('Ready to dictate.');
@@ -298,7 +348,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault(); toggle();
 });
 $('undo').addEventListener('click', () => {
-  if (removeLast()) { tell('Last note deleted.'); if (playback) { cancelPlayback(); queueListen(500); } }
+  if (removeLast()) { tell('Last note deleted.'); if (active && playback) { cancelPlayback(); queueListen(500); } else if (!active && (playback || manualPending || manualNote !== null)) halt('Last note deleted.'); }
 });
 $('clear').addEventListener('click', () => {
   if (!notes.length) return;
@@ -319,12 +369,14 @@ $('copy').addEventListener('click', async () => {
     tell(ok ? 'All notes copied.' : 'Clipboard access failed. Select and copy the notes manually.');
   }
 });
-$('auto').addEventListener('change', () => { persist(); if (!$('auto').checked && playback) { cancelPlayback(); queueListen(500); } });
+$('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
+$('headset').addEventListener('change',()=>{persist();syncMedia();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && active) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (active || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
 window.addEventListener('pagehide', () => { active = false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
 window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
 renderNotes(); updateRate();
+audioStatus($('auto').checked ? 'Auto-read back is ON. Tap Test Audio to verify playback.' : 'Auto-read back is OFF. Turn it on to hear new notes.');
 if (!hasTTS) { $('testAudio').disabled = true; $('auto').checked = false; $('auto').disabled = true; tell('Text-to-speech is unavailable in this browser.', true); }
 if (!Recognition) state('error','Speech recognition unavailable','Open this page in a browser that supports Web Speech recognition, such as Chrome.');
 else if (!storageOK) tell('Local saving unavailable. Copy notes before leaving.', true);
