@@ -24,11 +24,12 @@
 .latestActions{display:flex;justify-content:flex-end;margin-top:8px}#abridge{width:auto;min-height:44px;padding:8px 12px;font-size:.85rem;color:var(--accent);border-color:#557a6c}#abridge[aria-pressed=true]{background:var(--accent);color:var(--dark);border-color:var(--accent)}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){.latestActions{margin-top:6px}#abridge{padding:6px 10px;font-size:.8rem}}
 #latestPanel.isLive .latestHeader h2{color:var(--accent)}#latestPanel.isLive .latestHeader h2:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
 header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}header .brand{min-width:0}#openHelp{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.3rem;color:var(--accent)}#helpDialog{width:min(540px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text)}#helpDialog::backdrop{background:#000a}#helpDialog h3{font-size:1rem;margin:18px 0 5px;color:var(--accent)}#helpDialog p,#helpDialog li{font-size:.9rem;color:var(--muted)}#helpDialog ul{padding-left:20px}#helpDialog li{display:list-item;background:none;border:0;padding:0;margin:4px 0}#closeHelp{min-height:44px;padding:8px 12px;font-size:.85rem}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){header{align-items:center}header .brand{display:flex;align-items:baseline;gap:12px}#openHelp{width:36px;height:36px;min-height:36px;font-size:1.1rem}}
+.pauseSetting{margin-top:8px;gap:8px;font-size:.85rem}.pauseSetting .muted{font-size:.75rem}.switch:has(input:disabled){opacity:.55;cursor:default}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.4</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
+<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.5</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -40,6 +41,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
 <button id="start" class="primary" type="button" aria-pressed="false"><span id="startLabel">Start Dictating</span><small id="startHint">Tap, Spacebar or media play/pause</small></button>
+<div class="setting pauseSetting"><div><strong>Auto-finish after 2 seconds</strong><p class="muted" id="pauseModeHelp">Pause to save and read back.</p></div><label class="switch"><input id="autoFinish" type="checkbox" aria-label="Auto-finish after 2 seconds" checked><span class="track" aria-hidden="true"></span></label></div>
 <div class="actions"><button id="undo" type="button" disabled>Undo last</button><button id="copy" type="button" disabled>Copy All Notes</button></div>
 <p id="feedback" class="feedback" role="status"></p>
 </section>
@@ -57,7 +59,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 </main>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <div class="notes-head"><h2 id="helpTitle">How to use Voice Notes</h2><button id="closeHelp" type="button" aria-label="Close help">Close</button></div>
-<h3>Dictation</h3><p>Tap Start Dictating and speak. Your words appear live. Pause for about two seconds to save a note and hear it back. Wait for read-back to finish before speaking again. Tap Stop Dictating to finish your current note and stop.</p>
+<h3>Dictation</h3><p>Tap Start Dictating and speak. Your words appear live. With Auto-finish enabled, pause for about two seconds to save a note and hear it back. Turn Auto-finish off before starting to speak freely across pauses; Stop Dictating saves and reads back your entire note. Auto-read back must also be enabled to hear it. In manual mode, standalone voice commands are evaluated when you stop. Wait for read-back to finish before speaking again.</p>
 <h3>Continue a note</h3><p>Tap Abridge Last Note, or start your next dictation by saying “Abridge” followed by the additional text. The next dictation extends your previous note; only the new text is read back.</p>
 <h3>Hands-free controls</h3><ul><li>Single media-button press: start or stop dictation.</li><li>Two quick presses (within 400 ms, or a headset next-track command): Abridge the last note and start dictation if needed.</li><li>Spacebar: start or stop dictation when not using another control.</li></ul><p>Media controls are experimental and depend on your headset, Android and Chrome. Keep the app visible. If the media button is not detected, try the Headset media session setting.</p>
 <h3>Voice commands</h3><p>Say “Undo”, “Delete last”, or “Stop dictating” by themselves.</p>
@@ -77,12 +79,14 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
   if (Array.isArray(saved.notes)) notes = saved.notes.filter(n => typeof n === 'string' && n.trim());
   $('auto').checked = saved.auto !== false;
+  $('autoFinish').checked = saved.autoFinish !== false;
   $('headset').checked = saved.headset === true;
   if (typeof saved.rate === 'number' && Number.isFinite(saved.rate)) $('rate').value = Math.max(.5, Math.min(2, saved.rate));
   if (typeof saved.volume === 'number' && Number.isFinite(saved.volume)) $('volume').value = Math.round(Math.max(0, Math.min(100, saved.volume)));
 } catch { storageOK = false; }
 let active = false, cycle = null, restartTimer = null, playback = null, wakeLock = null, idleCount = 0;
-let finishingStop = false, pendingRead = null, autoReading = false, abridgeArmed = false;
+let finishingStop = false, pendingRead = null, autoReading = false, abridgeArmed = false, manualDraft = '';
+function joinDraft(...parts){return parts.map(t=>t.trim()).filter(Boolean).join(' ');}
 let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, audioPrimed = false, manualPending = null, manualNote = null;
 // Off by default to isolate Android audio focus conflicts; the Media Session handlers still register.
 const audioStatus = message => { $('audioStatus').textContent = message; };
@@ -154,7 +158,7 @@ function tell(message, persistent = false) {
   if (!persistent) feedbackTimer = setTimeout(() => { $('feedback').textContent = storageOK ? '' : 'Local saving unavailable. Copy notes before leaving.'; }, 5500);
 }
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value), volume:Number($('volume').value), headset:$('headset').checked})); storageOK = true; }
+  try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, autoFinish:$('autoFinish').checked, rate:Number($('rate').value), volume:Number($('volume').value), headset:$('headset').checked})); storageOK = true; }
   catch { storageOK = false; tell('Local saving unavailable. Copy notes before leaving.', true); }
 }
 const selectedNotes = new Set();
@@ -189,7 +193,7 @@ function renderLatest() {
   const latest=notes.length?notes[notes.length-1]:null;
   const added=latestCount>=0&&(notes.length>latestCount||(notes.length===latestCount&&latest!==latestShown));
   latestShown=latest;latestCount=notes.length;
-  const raw=cycle&&(active||finishingStop)?[cycle.final,cycle.interim].filter(Boolean).join(' ').trim():'';
+  const raw=(active||finishingStop)?joinDraft(manualDraft,cycle?.final||'',cycle?.interim||''):'';
   const prefix=ABRIDGE_PREFIX.test(raw);
   const append=!!latest&&(abridgeArmed||prefix);
   const continuation=(prefix?raw.replace(ABRIDGE_PREFIX,''):raw).trim();
@@ -267,7 +271,11 @@ function state(kind, title, help) {
   $('startHint').textContent = active ? 'Tap, Spacebar or media pause to stop' : 'Tap, Spacebar or media play';
   $('start').disabled = !Recognition || finishingStop || (!active && !!cycle);
   $('testAudio').disabled = !hasTTS || active || finishingStop || !!cycle || !!playback;
-  syncMedia();updateAbridge();renderLatest();
+  syncMedia();updateAbridge();updateFinishMode();renderLatest();
+}
+function updateFinishMode(){
+  $('autoFinish').disabled=active||finishingStop||!!cycle;
+  $('pauseModeHelp').textContent=$('autoFinish').checked?'Pause to save and read back.':'Stop to save and read back.';
 }
 function updateRate() { $('rateValue').textContent = Number($('rate').value).toFixed(2) + '×'; }
 function updateVolume() { $('volumeValue').textContent = Number($('volume').value) + '%'; }
@@ -313,6 +321,11 @@ function cancelPlayback() {
 }
 function halt(message = 'Dictation stopped.', kind = 'idle') {
   cancelMediaPress();
+  // Preserve a manual-mode draft if dictation is interrupted rather than stopped normally.
+  if(!$('autoFinish').checked){
+    if(cycle)cycle.interruptedAbridge=abridgeArmed;
+    else if(manualDraft){const text=manualDraft;manualDraft='';saveDictatedText(text);}
+  }
   active = false; finishingStop = false; pendingRead = null; abridgeArmed=false; clearTimeout(restartTimer); restartTimer = null;
   manualPending = null; manualNote = null; cancelPlayback(); releaseScreen(); renderNotes();
   if (cycle) requestEnd(cycle);
@@ -342,6 +355,7 @@ function stopAndRead() {
     return;
   }
   clearTimeout(restartTimer); restartTimer = null;
+  if(manualDraft){const text=manualDraft;manualDraft='';processNote(text);return;}
   cancelPlayback(); finishStop();
 }
 function queueListen(delay = 350) {
@@ -464,7 +478,8 @@ function processNote(text) {
 }
 function resetPause(c) {
   clearTimeout(c.pauseTimer);
-  if (!c.ending) c.pauseTimer = setTimeout(() => requestEnd(c), PAUSE);
+  c.pauseTimer=null;
+  if ($('autoFinish').checked && !c.ending) c.pauseTimer = setTimeout(() => requestEnd(c), PAUSE);
 }
 function requestEnd(c) {
   if (cycle !== c || c.ending) return;
@@ -482,14 +497,22 @@ function requestEnd(c) {
 }
 function finishCycle(c) {
   if (cycle !== c) return;
-  clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); cycle = null; renderLatest();
-  const text = [c.final.trim(), c.interim.trim()].filter(Boolean).join(' ');
+  clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); cycle = null;
+  const text=joinDraft(manualDraft,c.final,c.interim);
+  manualDraft='';
+  // Chrome may end a recognition session itself. Retain the unsaved draft and
+  // resume listening without triggering playback until the user presses Stop.
+  if(!$('autoFinish').checked&&active&&!finishingStop&&!c.fatal&&!manualPending){
+    manualDraft=text;idleCount=text?0:idleCount+1;renderLatest();queueListen(Math.min(1500,400+idleCount*100));return;
+  }
+  if(c.interruptedAbridge)abridgeArmed=true;
+  renderLatest();
   if (c.fatal && !manualPending) {
     const wasArmed=abridgeArmed;
     halt(c.error, 'error');
     if (text) { abridgeArmed=wasArmed; const result=saveDictatedText(text); abridgeArmed=false;updateAbridge();
       if(result.content){tell('Partial transcript saved; check its accuracy.');
-      if (hasTTS && $('auto').checked) { const i=notes.length-1; manualNote=i; restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===i&&!active)playManual(result.content,i);},1200); }}
+      if ($('autoFinish').checked && hasTTS && $('auto').checked) { const i=notes.length-1; manualNote=i; restartTimer=setTimeout(()=>{restartTimer=null;if(manualNote===i&&!active)playManual(result.content,i);},1200); }}
     }
     return;
   }
@@ -517,7 +540,7 @@ function beginCycle() {
   rec.onstart = () => {
     if (cycle !== c) return;
     if (!active || c.ending) { try { rec.stop(); } catch {} return; }
-    state('listening','Listening…','Speak a note, then pause for about two seconds.');
+    state('listening','Listening…',$('autoFinish').checked?'Speak a note, then pause for about two seconds.':'Speak freely. Press Stop to save and hear this note.');
   };
   rec.onspeechstart = () => { if (cycle === c && !c.ending) clearTimeout(c.pauseTimer); };
   rec.onspeechend = () => { if (cycle === c && !c.ending) resetPause(c); };
@@ -577,6 +600,7 @@ $('clear').addEventListener('click', () => {
   if (!notes.length) return;
   if (window.confirm('Clear all saved notes? This cannot be undone.')) {
     // Discard any current partial capture so a pending note cannot reappear after clearing.
+    manualDraft='';
     if (cycle) { const c = cycle; c.final = c.interim = ''; c.rec.onresult = null; }
     halt('All notes cleared. Start again when ready.'); notes = []; selectedNotes.clear(); $('copyFallback').hidden=true; $('copyText').value=''; $('copyFeedback').textContent=''; persist(); renderNotes(); tell('All notes cleared.');
   }
@@ -604,12 +628,13 @@ $('copySelected').addEventListener('click',()=>{const chosen=notes.filter((_,i)=
 $('closeCopy').addEventListener('click',()=>{$('copyFallback').hidden=true;$('copyText').value='';});
 $('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && finishingStop) { if(!cycle){ clearTimeout(restartTimer); restartTimer=null; cancelPlayback(); finishStop(); } } else if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
+$('autoFinish').addEventListener('change',()=>{persist();updateFinishMode();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
 $('volume').addEventListener('input', () => { updateVolume(); persist(); });
 document.addEventListener('visibilitychange', () => { if(document.hidden)cancelMediaPress(); if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
-window.addEventListener('pagehide', () => { cancelMediaPress(); active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
+window.addEventListener('pagehide', () => { cancelMediaPress(); if(!$('autoFinish').checked){const text=joinDraft(manualDraft,cycle?.final||'',cycle?.interim||'');manualDraft='';if(text)saveDictatedText(text);} active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
 window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
-renderNotes(); updateRate(); updateVolume();
+renderNotes(); updateRate(); updateVolume(); updateFinishMode();
 window.addEventListener('resize',queueLatestFit);
 if(typeof ResizeObserver!=='undefined'){const latestObserver=new ResizeObserver(queueLatestFit);latestObserver.observe($('latestViewport'));}
 audioStatus($('auto').checked ? 'Auto-read back is ON. Tap Test Audio to verify playback.' : 'Auto-read back is OFF. Turn it on to hear new notes.');
