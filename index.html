@@ -23,11 +23,12 @@
 @media(orientation:landscape) and (min-width:550px) and (max-height:650px){main{max-width:1160px;padding:8px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}header{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}header h1{font-size:1.35rem;margin:0}header p{font-size:.78rem}.topDeck{grid-template-columns:minmax(0,1.55fr) minmax(220px,1fr);gap:10px}.topDeck>.panel{padding:12px}#latestViewport{height:clamp(95px,52vh,280px);height:clamp(95px,52dvh,280px)}.topDeck .primary{min-height:70px;font-size:1.15rem}.topDeck .status-help{min-height:0;margin:4px 0 8px;font-size:.85rem}.topDeck .actions{margin-top:8px;gap:6px}.topDeck .actions button{min-height:44px;padding:6px;font-size:.85rem}.topDeck .hint{font-size:.72rem;margin-top:6px}.topDeck .feedback{margin-top:4px;min-height:0}.topDeck .draft{max-height:64px;overflow:auto;font-size:.85rem;margin-bottom:8px}}
 .latestActions{display:flex;justify-content:flex-end;margin-top:8px}#abridge{width:auto;min-height:44px;padding:8px 12px;font-size:.85rem;color:var(--accent);border-color:#557a6c}#abridge[aria-pressed=true]{background:var(--accent);color:var(--dark);border-color:var(--accent)}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){.latestActions{margin-top:6px}#abridge{padding:6px 10px;font-size:.8rem}}
 #latestPanel.isLive .latestHeader h2{color:var(--accent)}#latestPanel.isLive .latestHeader h2:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}header .brand{min-width:0}#openHelp{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.3rem;color:var(--accent)}#helpDialog{width:min(540px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text)}#helpDialog::backdrop{background:#000a}#helpDialog h3{font-size:1rem;margin:18px 0 5px;color:var(--accent)}#helpDialog p,#helpDialog li{font-size:.9rem;color:var(--muted)}#helpDialog ul{padding-left:20px}#helpDialog li{display:list-item;background:none;border:0;padding:0;margin:4px 0}#closeHelp{min-height:44px;padding:8px 12px;font-size:.85rem}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){header{align-items:center}header .brand{display:flex;align-items:baseline;gap:12px}#openHelp{width:36px;height:36px;min-height:36px;font-size:1.1rem}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.3</small></p></header>
+<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.4</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -40,7 +41,6 @@
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
 <button id="start" class="primary" type="button" aria-pressed="false"><span id="startLabel">Start Dictating</span><small id="startHint">Tap, Spacebar or media play/pause</small></button>
 <div class="actions"><button id="undo" type="button" disabled>Undo last</button><button id="copy" type="button" disabled>Copy All Notes</button></div>
-<p class="hint">Voice commands: “Undo”, “Delete last”, or “Stop dictating”. Say these by themselves. To continue the previous note, tap Abridge Last Note or say “Abridge” followed by the additional text. Wait for read-back before speaking again.</p>
 <p id="feedback" class="feedback" role="status"></p>
 </section>
 </div>
@@ -55,6 +55,14 @@
 <section class="panel" aria-label="Saved notes"><div class="notes-head"><h2>Notes <span class="muted" id="count">(0)</span></h2><button id="clear" type="button" class="danger" disabled>Clear All</button></div><p class="hint">Tap a note to play it, Copy to copy it, or Delete to remove it. Check multiple notes to copy them together. Manual replay pauses dictation.</p><div class="selectionActions" id="selectionActions" hidden><button id="selectAll" type="button">Select All</button><button id="copySelected" type="button" disabled>Copy Selected (0)</button><button id="deselect" type="button" disabled>Deselect</button></div><p class="copyFeedback" id="copyFeedback" role="status"></p><div id="copyFallback" hidden><label for="copyText" class="muted">Clipboard unavailable. Long-press the text to copy it manually.</label><textarea id="copyText" readonly></textarea><button id="closeCopy" type="button">Close</button></div><p class="empty muted" id="empty">Your notes will appear here.</p><ol id="notes"></ol></section>
 <details><summary>Browser, privacy &amp; usage</summary><p>Use Chrome on Android or desktop over HTTPS (or localhost). Microphone permission is required. Browser speech recognition may send audio to the browser provider and may require an internet connection. This app has no server or external scripts.</p><p>Notes and playback settings are stored in this browser when local storage is available. They do not sync between devices. Keep this page visible; background or locked-screen operation is not guaranteed.</p><p>Set up before moving. Do not interact with the screen while driving.</p></details>
 </main>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+<div class="notes-head"><h2 id="helpTitle">How to use Voice Notes</h2><button id="closeHelp" type="button" aria-label="Close help">Close</button></div>
+<h3>Dictation</h3><p>Tap Start Dictating and speak. Your words appear live. Pause for about two seconds to save a note and hear it back. Wait for read-back to finish before speaking again. Tap Stop Dictating to finish your current note and stop.</p>
+<h3>Continue a note</h3><p>Tap Abridge Last Note, or start your next dictation by saying “Abridge” followed by the additional text. The next dictation extends your previous note; only the new text is read back.</p>
+<h3>Hands-free controls</h3><ul><li>Single media-button press: start or stop dictation.</li><li>Two quick presses (within 400 ms, or a headset next-track command): Abridge the last note and start dictation if needed.</li><li>Spacebar: start or stop dictation when not using another control.</li></ul><p>Media controls are experimental and depend on your headset, Android and Chrome. Keep the app visible. If the media button is not detected, try the Headset media session setting.</p>
+<h3>Voice commands</h3><p>Say “Undo”, “Delete last”, or “Stop dictating” by themselves.</p>
+<h3>Saved notes</h3><p>Tap a saved note to replay it, use Copy or Delete for individual notes, or select multiple notes to copy them together. Notes are saved locally in this browser.</p>
+</dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -75,7 +83,7 @@ try {
 } catch { storageOK = false; }
 let active = false, cycle = null, restartTimer = null, playback = null, wakeLock = null, idleCount = 0;
 let finishingStop = false, pendingRead = null, autoReading = false, abridgeArmed = false;
-let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, lastMediaAction = 0, audioPrimed = false, manualPending = null, manualNote = null;
+let feedbackTimer = null, mediaCarrier = null, mediaURL = null, mediaReady = false, audioPrimed = false, manualPending = null, manualNote = null;
 // Off by default to isolate Android audio focus conflicts; the Media Session handlers still register.
 const audioStatus = message => { $('audioStatus').textContent = message; };
 function syncMedia() {
@@ -86,17 +94,44 @@ function syncMedia() {
   if (useCarrier && mediaCarrier.paused) mediaCarrier.play().catch(()=>{});
   else if (!useCarrier && !mediaCarrier.paused) mediaCarrier.pause();
 }
-function mediaAction(wantActive) {
-  if (document.hidden || !Recognition || finishingStop) return;
-  if (wantActive === active) return;
-  lastMediaAction = Date.now(); toggle();
+const MEDIA_DOUBLE_MS=400;
+let mediaPressTimer=null, mediaFirst=null, lastMediaSignal=null;
+function cancelMediaPress(){clearTimeout(mediaPressTimer);mediaPressTimer=null;mediaFirst=null;}
+function mediaSignalDuplicate(kind,source){
+  const now=Date.now(), last=lastMediaSignal;
+  if(last&&last.source!==source&&now-last.time<80&&(last.kind===kind||last.kind==='toggle'||kind==='toggle'))return true;
+  lastMediaSignal={kind,source,time:now};return false;
+}
+function mediaAbridge(){
+  cancelMediaPress();
+  if(document.hidden||!Recognition||finishingStop||(!active&&cycle))return;
+  if(!notes.length){if(!active)toggle();else tell('No saved note to abridge.');return;}
+  if(!abridgeArmed)toggleAbridge();
+}
+function mediaAction(kind,source='session'){
+  if(document.hidden||!Recognition||finishingStop)return;
+  if(mediaSignalDuplicate(kind,source))return;
+  if(kind==='next'){mediaAbridge();return;}
+  if(kind==='stop'){cancelMediaPress();if(active)toggle();return;}
+  if(mediaFirst!==null){
+    if(notes.length){mediaAbridge();return;}
+    // No previous note: treat the pair as one ordinary media press.
+    return;
+  }
+  mediaFirst=kind;
+  mediaPressTimer=setTimeout(()=>{
+    const first=mediaFirst;cancelMediaPress();
+    if(document.hidden||!Recognition||finishingStop||first===null)return;
+    if(first==='toggle'||(first==='play'&&!active)||(first==='pause'&&active))toggle();
+  },MEDIA_DOUBLE_MS);
 }
 function enableMedia() {
   if (mediaReady || !navigator.mediaSession) return;
   const ms = navigator.mediaSession;
-  try { ms.metadata = new MediaMetadata({title:'Voice Notes',artist:'Play / pause dictation'}); } catch {}
-  try { ms.setActionHandler('play',()=>mediaAction(true)); ms.setActionHandler('pause',()=>mediaAction(false)); } catch { return; }
-  try { ms.setActionHandler('stop',()=>mediaAction(false)); } catch {}
+  try { ms.metadata = new MediaMetadata({title:'Voice Notes',artist:'Play / pause dictation · Next: Abridge'}); } catch {}
+  try { ms.setActionHandler('play',()=>mediaAction('play')); ms.setActionHandler('pause',()=>mediaAction('pause')); } catch { return; }
+  try { ms.setActionHandler('stop',()=>mediaAction('stop')); } catch {}
+  try { ms.setActionHandler('nexttrack',()=>mediaAction('next')); } catch {}
   mediaReady = true;
   // A silent, local WAV provides an actual media element for browsers that require one.
   // No network requests, recording, or audible sound are generated by this element.
@@ -190,6 +225,7 @@ function updateAbridge() {
   button.textContent=abridgeArmed?'Abridge ON — tap to cancel':'Abridge Last Note';
 }
 function toggleAbridge() {
+  cancelMediaPress();
   if($('abridge').disabled)return;
   abridgeArmed=!abridgeArmed;updateAbridge();renderLatest();
   if(!abridgeArmed){tell('Abridge cancelled. Dictation will create a new note.');return;}
@@ -276,6 +312,7 @@ function cancelPlayback() {
   synth.cancel();
 }
 function halt(message = 'Dictation stopped.', kind = 'idle') {
+  cancelMediaPress();
   active = false; finishingStop = false; pendingRead = null; abridgeArmed=false; clearTimeout(restartTimer); restartTimer = null;
   manualPending = null; manualNote = null; cancelPlayback(); releaseScreen(); renderNotes();
   if (cycle) requestEnd(cycle);
@@ -508,6 +545,7 @@ function beginCycle() {
   try { rec.start(); } catch (err) { cycle = null; halt(`Could not start the microphone: ${err.message || err.name}.`, 'error'); }
 }
 function toggle() {
+  cancelMediaPress();
   if (active) { stopAndRead(); return; }
   if (!Recognition || cycle || finishingStop) return;
   if (location.protocol === 'file:') tell('If the microphone fails, serve this file over HTTPS or localhost.', true);
@@ -520,13 +558,14 @@ function toggle() {
 $('start').addEventListener('click', toggle);
 $('abridge').addEventListener('click',toggleAbridge);
 $('testAudio').addEventListener('click', testAudio);
+$('openHelp').addEventListener('click',()=>{$('helpDialog').showModal();});
+$('closeHelp').addEventListener('click',()=>{$('helpDialog').close();});
 document.addEventListener('keydown', event => {
   if (event.repeat) return;
-  if (['MediaPlayPause','MediaPlay','MediaPause','MediaStop'].includes(event.key) || ['MediaPlayPause','MediaPlay','MediaPause','MediaStop'].includes(event.code)) {
-    event.preventDefault(); if (Date.now()-lastMediaAction<350) return;
-    const key=event.key.startsWith('Media')?event.key:event.code;
-    if (key==='MediaPlay') mediaAction(true); else if (key==='MediaPause'||key==='MediaStop') mediaAction(false); else { lastMediaAction=Date.now(); toggle(); } return;
-  }
+  const mediaKeys={MediaPlayPause:'toggle',MediaPlay:'play',MediaPause:'pause',MediaStop:'stop',MediaTrackNext:'next',MediaNextTrack:'next'};
+  const mediaKind=mediaKeys[event.key]||mediaKeys[event.code];
+  if(mediaKind){event.preventDefault();mediaAction(mediaKind,'keyboard');return;}
+  if ($('helpDialog').open) return;
   if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target.closest?.('button,input,textarea,select,summary,[contenteditable]')) return;
   event.preventDefault(); toggle();
@@ -567,8 +606,8 @@ $('auto').addEventListener('change', () => { persist(); audioStatus($('auto').ch
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
 $('volume').addEventListener('input', () => { updateVolume(); persist(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
-window.addEventListener('pagehide', () => { active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
+document.addEventListener('visibilitychange', () => { if(document.hidden)cancelMediaPress(); if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
+window.addEventListener('pagehide', () => { cancelMediaPress(); active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
 window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
 renderNotes(); updateRate(); updateVolume();
 window.addEventListener('resize',queueLatestFit);
