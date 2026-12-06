@@ -9,11 +9,12 @@
 :root{color-scheme:dark;--bg:#10151d;--panel:#1b2430;--line:#3b495a;--text:#f4f7fb;--muted:#b7c4d3;--accent:#a9f5cb;--dark:#12251b;--danger:#ffd0cc;font:16px/1.5 system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:720px;margin:auto;padding:24px 16px max(32px,env(safe-area-inset-bottom))}h1{font-size:2rem;line-height:1.1;margin:0 0 6px;letter-spacing:-.04em}h2{font-size:1.15rem;margin:0}.muted{color:var(--muted)}p{margin:0}header{margin-bottom:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}.status{display:flex;align-items:center;gap:10px;font-weight:750;font-size:1.15rem}.dot{width:13px;height:13px;border-radius:50%;background:#9caaba;flex:none}.dot[data-state=listening]{background:#91f2b9;box-shadow:0 0 0 5px #91f2b923}.dot[data-state=reading]{background:#fcd88d}.dot[data-state=error]{background:#ff9991}.status-help{margin:8px 0 16px;min-height:3em}.draft{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);border-left:3px solid var(--line);padding:8px 12px;margin:0 0 16px}.draft:empty{display:none}button,input{font:inherit}button{border:1px solid var(--line);border-radius:14px;min-height:60px;padding:12px 16px;background:#273341;color:var(--text);font-weight:750;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fcd88d;outline-offset:4px}button:disabled{opacity:.5;cursor:not-allowed}.primary{width:100%;min-height:104px;background:var(--accent);color:var(--dark);border:0;font-size:1.5rem;display:grid;place-content:center;gap:3px}.primary.active{background:#fbd3cd;color:#421e1b}.primary small{font-size:.8rem;font-weight:600;opacity:.85}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.actions .danger{color:var(--danger)}.settings{display:grid;gap:16px}.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}.setting strong{display:block}.switch{display:inline-flex;align-items:center;flex:none;position:relative;min-height:48px;cursor:pointer}.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.track{width:58px;height:34px;border:2px solid #8190a0;background:#354353;border-radius:30px;display:flex;align-items:center;padding:3px;pointer-events:none}.track:before{content:'';width:24px;height:24px;background:#e1e8ef;border-radius:50%;transition:transform .15s}.switch input:checked+.track{background:var(--accent);border-color:var(--accent)}.switch input:checked+.track:before{background:var(--dark);transform:translateX(24px)}.switch input:focus-visible+.track{outline:3px solid #fcd88d;outline-offset:4px}input[type=range]{width:100%;accent-color:var(--accent);min-height:44px;margin:0}.rate-label{display:flex;justify-content:space-between;align-items:center;font-weight:700}output{font-variant-numeric:tabular-nums;color:var(--accent)}.notes-head{display:flex;justify-content:space-between;align-items:center;gap:8px}ol{padding:0;list-style:none;margin:12px 0 0;display:grid;gap:9px}li{display:grid;grid-template-columns:32px 1fr;gap:8px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:#141d27}li span:first-child{font-variant-numeric:tabular-nums;color:var(--accent);font-size:.85rem;padding-top:2px}li span:last-child{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.empty{padding:18px 0 4px}.feedback{min-height:1.5em;margin-top:12px;color:var(--accent);font-size:.9rem}.hint{font-size:.85rem;color:var(--muted);margin-top:12px}details{font-size:.85rem;color:var(--muted);margin-top:12px}summary{cursor:pointer;padding:8px 0}details p{margin:6px 0} [hidden]{display:none!important}@media(max-width:360px){main{padding:16px 10px}.panel{padding:13px}.primary{font-size:1.3rem}.actions{gap:7px}button{padding:10px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #notes li{display:block;padding:0}#notes .notePlay{width:100%;display:grid;grid-template-columns:30px 1fr 28px;align-items:center;gap:8px;text-align:left;background:transparent;border:0;min-height:66px;font-weight:500;padding:14px 10px}#notes .notePlay .noteText{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}#notes .notePlay .playIcon{color:var(--accent);font-size:1.1rem;text-align:center}#notes .notePlay[aria-pressed=true]{background:#273341}#notes .notePlay:disabled{cursor:default;opacity:1}
+#notes li{display:grid;grid-template-columns:48px minmax(0,1fr) 64px;align-items:center;gap:0}#notes .noteCheck{display:grid;place-items:center;min-height:60px;cursor:pointer}#notes .noteCheck input{width:23px;height:23px;accent-color:var(--accent);cursor:pointer}#notes .notePlay{grid-template-columns:26px minmax(0,1fr) 22px;padding:12px 4px;gap:5px}#notes .noteCopy{min-height:48px;padding:8px 4px;margin-right:6px;font-size:.83rem}#notes li.selected{border-color:var(--accent)}.selectionActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.selectionActions button{min-height:48px;flex:1 1 110px;font-size:.9rem}.copyFeedback{min-height:1.4em;color:var(--accent);font-size:.85rem;margin-top:8px;overflow-wrap:anywhere}#copyFallback textarea{width:100%;min-height:110px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}#copyFallback button{margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.4</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.5</small></p></header>
 <section class="panel" aria-label="Dictation controls">
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
@@ -30,7 +31,7 @@
 <div class="setting"><div><strong>Headset media session</strong><p class="muted">Experimental. Enable if your play/pause button is not detected. May affect audio routing.</p></div><label class="switch"><input id="headset" type="checkbox" aria-label="Headset media session"><span class="track" aria-hidden="true"></span></label></div>
 <p class="hint">Media keys are supported where the browser delivers them. The optional headset session uses a silent audio track only while listening.</p>
 </section>
-<section class="panel" aria-label="Saved notes"><div class="notes-head"><h2>Notes <span class="muted" id="count">(0)</span></h2><button id="clear" type="button" class="danger" disabled>Clear All</button></div><p class="hint">Tap any note to hear it. Manual replay pauses dictation; press Start again to resume.</p><p class="empty muted" id="empty">Your notes will appear here.</p><ol id="notes"></ol></section>
+<section class="panel" aria-label="Saved notes"><div class="notes-head"><h2>Notes <span class="muted" id="count">(0)</span></h2><button id="clear" type="button" class="danger" disabled>Clear All</button></div><p class="hint">Tap a note to play it, tap Copy for one note, or check multiple notes to copy them together. Manual replay pauses dictation.</p><div class="selectionActions" id="selectionActions" hidden><button id="selectAll" type="button">Select All</button><button id="copySelected" type="button" disabled>Copy Selected (0)</button><button id="deselect" type="button" disabled>Deselect</button></div><p class="copyFeedback" id="copyFeedback" role="status"></p><div id="copyFallback" hidden><label for="copyText" class="muted">Clipboard unavailable. Long-press the text to copy it manually.</label><textarea id="copyText" readonly></textarea><button id="closeCopy" type="button">Close</button></div><p class="empty muted" id="empty">Your notes will appear here.</p><ol id="notes"></ol></section>
 <details><summary>Browser, privacy &amp; usage</summary><p>Use Chrome on Android or desktop over HTTPS (or localhost). Microphone permission is required. Browser speech recognition may send audio to the browser provider and may require an internet connection. This app has no server or external scripts.</p><p>Notes and playback settings are stored in this browser when local storage is available. They do not sync between devices. Keep this page visible; background or locked-screen operation is not guaranteed.</p><p>Set up before moving. Do not interact with the screen while driving.</p></details>
 </main>
 <script>
@@ -99,6 +100,14 @@ function persist() {
   try { localStorage.setItem(KEY, JSON.stringify({notes, auto:$('auto').checked, rate:Number($('rate').value), headset:$('headset').checked})); storageOK = true; }
   catch { storageOK = false; tell('Local saving unavailable. Copy notes before leaving.', true); }
 }
+const selectedNotes = new Set();
+function renderSelection() {
+  for (const i of selectedNotes) if (i >= notes.length) selectedNotes.delete(i);
+  $('selectionActions').hidden = notes.length === 0;
+  $('copySelected').disabled = $('deselect').disabled = selectedNotes.size === 0;
+  $('selectAll').disabled = !notes.length || selectedNotes.size === notes.length;
+  $('copySelected').textContent = 'Copy Selected ('+selectedNotes.size+')';
+}
 function renderNotes() {
   const list = $('notes'); list.replaceChildren();
   notes.forEach((note, i) => {
@@ -108,10 +117,18 @@ function renderNotes() {
     button.setAttribute('aria-pressed',String(manualNote === i));
     number.textContent = String(i + 1).padStart(2, '0'); number.setAttribute('aria-hidden','true');
     text.textContent = note; text.className = 'noteText'; icon.className = 'playIcon'; icon.textContent = manualNote === i ? '■' : '▶'; icon.setAttribute('aria-hidden','true');
-    button.append(number,text,icon); button.addEventListener('click',()=>replayNote(i)); li.append(button); list.append(li);
+    const selectLabel = document.createElement('label'), check = document.createElement('input'), copyButton = document.createElement('button');
+    selectLabel.className='noteCheck'; check.type='checkbox'; check.checked=selectedNotes.has(i);
+    check.setAttribute('aria-label','Select note '+(i+1)); selectLabel.append(check);
+    li.classList.toggle('selected',check.checked);
+    check.addEventListener('change',()=>{if(check.checked) selectedNotes.add(i); else selectedNotes.delete(i);li.classList.toggle('selected',check.checked);renderSelection();});
+    copyButton.type='button'; copyButton.className='noteCopy'; copyButton.textContent='Copy'; copyButton.setAttribute('aria-label','Copy note '+(i+1));
+    copyButton.addEventListener('click',()=>copyTextToClipboard(note,'Note '+(i+1)+' copied.'));
+    button.append(number,text,icon); button.addEventListener('click',()=>replayNote(i)); li.append(selectLabel,button,copyButton); list.append(li);
   });
   $('count').textContent = `(${notes.length})`; $('empty').hidden = !!notes.length;
   $('undo').disabled = $('copy').disabled = $('clear').disabled = !notes.length;
+  renderSelection();
 }
 function state(kind, title, help) {
   $('dot').dataset.state = kind; $('status').textContent = title; $('help').textContent = help;
@@ -125,7 +142,7 @@ function state(kind, title, help) {
 function updateRate() { $('rateValue').textContent = Number($('rate').value).toFixed(2) + '×'; }
 function removeLast() {
   if (!notes.length) return false;
-  notes.pop(); persist(); renderNotes(); return true;
+  selectedNotes.delete(notes.length-1); notes.pop(); persist(); renderNotes(); return true;
 }
 async function holdScreen() {
   if (!active || document.hidden || !navigator.wakeLock || wakeLock) return;
@@ -385,20 +402,30 @@ $('clear').addEventListener('click', () => {
   if (window.confirm('Clear all saved notes? This cannot be undone.')) {
     // Discard any current partial capture so a pending note cannot reappear after clearing.
     if (cycle) { const c = cycle; c.final = c.interim = ''; c.rec.onresult = null; }
-    halt('All notes cleared. Start again when ready.'); notes = []; persist(); renderNotes(); tell('All notes cleared.');
+    halt('All notes cleared. Start again when ready.'); notes = []; selectedNotes.clear(); $('copyFallback').hidden=true; $('copyText').value=''; $('copyFeedback').textContent=''; persist(); renderNotes(); tell('All notes cleared.');
   }
 });
-$('copy').addEventListener('click', async () => {
-  const text = notes.join('\n\n'); if (!text) return;
+function copyNotice(message) {
+  $('copyFeedback').textContent=message; tell(message);
+}
+async function copyTextToClipboard(text,message) {
+  if (!text) return;
+  $('copyFallback').hidden=true; $('copyText').value='';
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText(text); tell('All notes copied.');
-  } catch {
-    const field = document.createElement('textarea'); field.value = text; field.setAttribute('readonly',''); field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none'; document.body.append(field); field.select(); field.setSelectionRange(0,text.length);
-    let ok = false; try { ok = document.execCommand('copy'); } catch {} field.remove();
-    tell(ok ? 'All notes copied.' : 'Clipboard access failed. Select and copy the notes manually.');
-  }
-});
+    await navigator.clipboard.writeText(text); copyNotice(message); return;
+  } catch {}
+  const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(field);field.select();field.setSelectionRange(0,text.length);
+  let ok=false;try{ok=document.execCommand('copy');}catch{}field.remove();
+  if(ok){copyNotice(message);return;}
+  $('copyText').value=text;$('copyFallback').hidden=false;$('copyText').focus();$('copyText').select();$('copyText').setSelectionRange(0,text.length);
+  copyNotice('Clipboard access failed. Copy the text manually below.');
+}
+$('copy').addEventListener('click',()=>copyTextToClipboard(notes.join('\n\n'),'All notes copied.'));
+$('selectAll').addEventListener('click',()=>{notes.forEach((_,i)=>selectedNotes.add(i));renderNotes();});
+$('deselect').addEventListener('click',()=>{selectedNotes.clear();renderNotes();});
+$('copySelected').addEventListener('click',()=>{const chosen=notes.filter((_,i)=>selectedNotes.has(i));copyTextToClipboard(chosen.join('\n\n'),chosen.length+' selected '+(chosen.length===1?'note':'notes')+' copied.');});
+$('closeCopy').addEventListener('click',()=>{$('copyFallback').hidden=true;$('copyText').value='';});
 $('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && finishingStop) { if(!cycle){ clearTimeout(restartTimer); restartTimer=null; cancelPlayback(); finishStop(); } } else if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
