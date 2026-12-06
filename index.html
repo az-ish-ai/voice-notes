@@ -21,24 +21,24 @@
 #latestOverflow{font-size:.75rem;color:var(--muted);margin-top:6px}
 @media(max-width:600px){main{padding-top:12px}header{margin-bottom:12px}header h1{font-size:1.55rem}header p{font-size:.82rem}.topDeck{gap:10px}#latestPanel{padding:12px}}
 @media(orientation:landscape) and (min-width:550px) and (max-height:650px){main{max-width:1160px;padding:8px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}header{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}header h1{font-size:1.35rem;margin:0}header p{font-size:.78rem}.topDeck{grid-template-columns:minmax(0,1.55fr) minmax(220px,1fr);gap:10px}.topDeck>.panel{padding:12px}#latestViewport{height:clamp(95px,52vh,280px);height:clamp(95px,52dvh,280px)}.topDeck .primary{min-height:70px;font-size:1.15rem}.topDeck .status-help{min-height:0;margin:4px 0 8px;font-size:.85rem}.topDeck .actions{margin-top:8px;gap:6px}.topDeck .actions button{min-height:44px;padding:6px;font-size:.85rem}.topDeck .hint{font-size:.72rem;margin-top:6px}.topDeck .feedback{margin-top:4px;min-height:0}.topDeck .draft{max-height:64px;overflow:auto;font-size:.85rem;margin-bottom:8px}}
-#abridge{width:100%;margin-top:8px;min-height:48px;color:var(--accent);border-color:#557a6c}#abridge[aria-pressed=true]{background:var(--accent);color:var(--dark);border-color:var(--accent)}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){#abridge{min-height:44px;margin-top:6px;font-size:.9rem;padding:6px}}
+.latestActions{display:flex;justify-content:flex-end;margin-top:8px}#abridge{width:auto;min-height:44px;padding:8px 12px;font-size:.85rem;color:var(--accent);border-color:#557a6c}#abridge[aria-pressed=true]{background:var(--accent);color:var(--dark);border-color:var(--accent)}@media(orientation:landscape) and (min-width:550px) and (max-height:650px){.latestActions{margin-top:6px}#abridge{padding:6px 10px;font-size:.8rem}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.1</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v2.2</small></p></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
 <div id="latestViewport" tabindex="0" aria-label="Most recent completed note"><p id="latestText" class="placeholder">Your latest dictation will appear here.</p></div>
 <p id="latestOverflow" hidden>Scroll within this note to read the rest.</p>
+<div class="latestActions"><button id="abridge" type="button" aria-pressed="false" disabled>Abridge Last Note</button></div>
 </section>
 <section class="panel" aria-label="Dictation controls">
 <div class="status" role="status"><span id="dot" class="dot" data-state="idle" aria-hidden="true"></span><span id="status">Ready</span></div>
 <p id="help" class="muted status-help">Start once, then keep speaking notes one at a time.</p>
 <p id="draft" class="draft" aria-label="Live transcription"></p>
 <button id="start" class="primary" type="button" aria-pressed="false"><span id="startLabel">Start Dictating</span><small id="startHint">Tap, Spacebar or media play/pause</small></button>
-<button id="abridge" type="button" aria-pressed="false" disabled>Abridge Last Note</button>
 <div class="actions"><button id="undo" type="button" disabled>Undo last</button><button id="copy" type="button" disabled>Copy All Notes</button></div>
 <p class="hint">Voice commands: “Undo”, “Delete last”, or “Stop dictating”. Say these by themselves. To continue the previous note, tap Abridge Last Note or say “Abridge” followed by the additional text. Wait for read-back before speaking again.</p>
 <p id="feedback" class="feedback" role="status"></p>
