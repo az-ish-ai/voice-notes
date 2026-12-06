@@ -16,7 +16,7 @@
 #latestPanel{border-color:#557a6c;background:#17251f;padding:14px 16px}
 .latestHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.latestHeader h2{color:var(--accent);font-size:.9rem;letter-spacing:.055em;text-transform:uppercase}.latestHeader span{font-size:.8rem;color:var(--muted)}
 #latestViewport{height:clamp(110px,26vh,230px);height:clamp(110px,26dvh,230px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-width:0}
-#latestText{font-size:clamp(18px,5vw,34px);font-weight:650;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:0;letter-spacing:-.02em}
+#latestText{font-size:clamp(18px,4.5vw,28px);font-weight:650;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:0;letter-spacing:-.02em}
 #latestText.placeholder{font-size:18px!important;font-weight:450;letter-spacing:0;color:var(--muted)}
 #latestOverflow{font-size:.75rem;color:var(--muted);margin-top:6px}
 @media(max-width:600px){main{padding-top:12px}header{margin-bottom:12px}header h1{font-size:1.55rem}header p{font-size:.82rem}.topDeck{gap:10px}#latestPanel{padding:12px}}
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.8</small></p></header>
+<header><h1>Voice Notes</h1><p class="muted">Speak. Hear it back. Keep going. <small>v1.9</small></p></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -132,7 +132,7 @@ let latestShown = null, latestCount = -1, latestFitFrame = null;
 function fitLatest() {
   const viewport = $('latestViewport'), p = $('latestText');
   if (!notes.length || !viewport.clientHeight || !viewport.clientWidth) { $('latestOverflow').hidden=true; return; }
-  const min = 18, max = Math.min(34, Math.max(24, Math.floor(viewport.clientWidth/10)));
+  const min = 18, max = Math.min(28, Math.max(22, Math.floor(viewport.clientWidth/12)));
   let low=min, high=max, best=min;
   while(low<=high){
     const size=Math.floor((low+high)/2);
