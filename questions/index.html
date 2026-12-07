@@ -62,7 +62,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 </head>
 <body>
 <main>
-<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Question workspace <small>v3.2 experimental</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
+<header><div class="brand"><h1>Voice Notes</h1><p class="muted">Question workspace <small>v3.3 experimental</small></p></div><button id="openHelp" type="button" aria-label="Help and tutorial" title="Help and tutorial" aria-haspopup="dialog">?</button></header>
 <div class="topDeck">
 <section id="latestPanel" class="panel" aria-labelledby="latestHeading">
 <div class="latestHeader"><h2 id="latestHeading">Latest note</h2><span id="latestNumber"></span></div>
@@ -87,6 +87,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 </section>
 </div>
 <section class="panel settings" aria-label="Playback settings">
+<div class="setting"><div><strong>Keep screen awake</strong><p class="muted" id="wakeStatus" role="status">Keep the display on while this page is visible.</p></div><label class="switch"><input id="keepAwake" type="checkbox" aria-label="Keep screen awake"><span class="track" aria-hidden="true"></span></label></div>
 <div class="setting"><div><strong>Auto-read back</strong><p class="muted">Hear each completed note.</p></div><label class="switch"><input id="auto" type="checkbox" aria-label="Auto-read back" checked><span class="track" aria-hidden="true"></span></label></div>
 <div><label for="rate" class="rate-label">Playback speed <output id="rateValue" for="rate">1.00×</output></label><input id="rate" type="range" min="0.5" max="2" step="0.05" value="1"><div style="display:flex;justify-content:space-between" class="muted"><small>Slower</small><small>Faster</small></div></div>
 <div><label for="volume" class="rate-label">Playback volume <output id="volumeValue" for="volume">100%</output></label><input id="volume" type="range" min="0" max="100" step="1" value="100"><div style="display:flex;justify-content:space-between" class="muted"><small>Silent</small><small>Maximum</small></div><p class="hint" style="margin-top:4px">Controls spoken playback only, relative to your phone’s media volume. Applies to the next playback.</p></div>
@@ -101,6 +102,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 <dialog id="questionDialog" aria-labelledby="questionDialogTitle"><form id="questionForm"><h2 id="questionDialogTitle">Add question</h2><label class="muted" for="questionInput">Type or paste your question</label><textarea id="questionInput" rows="4" required placeholder="What would you like to answer?"></textarea><div class="questionActions"><button id="cancelQuestion" type="button">Cancel</button><button id="saveQuestion" type="submit">Save question</button></div></form></dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <div class="notes-head"><h2 id="helpTitle">How to use Voice Notes</h2><button id="closeHelp" type="button" aria-label="Close help">Close</button></div>
+<h3>Screen awake</h3><p>Enable Keep screen awake in settings to prevent the display from sleeping while Voice Notes is visible, even between recordings or during playback. Turning it off restores the original behaviour: the app only requests a wake lock during dictation. Locking the phone, switching apps or battery saver may release the lock. This does not enable screen-off recording.</p>
 <h3>Questions</h3><p>All answers plays the saved notes in the selected section from first to last. Question and answer review keep the microphone off until you restart dictation.</p><p>Tap + Question to type or paste a question. Choose a question in the expandable Questions list to work on its separate notes. Read question plays it aloud without recording it. Finish dictation before switching questions. Copy All Notes, Undo and Clear All operate only on the selected question or General notes. This experimental workspace uses separate local storage from the original app.</p>
 <h3>Dictation</h3><p>Tap Start Dictating and speak. Your words appear live. With Auto-finish enabled, pause for about two seconds to save a note and hear it back. Turn Auto-finish off before starting to speak freely across pauses; Stop Dictating saves and reads back your entire note. Auto-read back must also be enabled to hear it. In manual mode, standalone voice commands are evaluated when you stop. Wait for read-back to finish before speaking again.</p>
 <h3>Replay the latest note</h3><p>Tap Play at the bottom-left of the latest-note box to hear the full saved note, including all Abridge additions. Or start dictation and stop without saying anything. Both shortcuts replay the whole latest note even when Auto-read back is off. Finish any unsaved dictation before using Play. No blank note is created.</p>
@@ -131,6 +133,7 @@ try {
   $('auto').checked = saved.auto !== false;
   $('autoFinish').checked = saved.autoFinish !== false;
   $('headset').checked = saved.headset === true;
+  $('keepAwake').checked = saved.keepAwake === true;
   if (typeof saved.rate === 'number' && Number.isFinite(saved.rate)) $('rate').value = Math.max(.5, Math.min(2, saved.rate));
   if (typeof saved.volume === 'number' && Number.isFinite(saved.volume)) $('volume').value = Math.round(Math.max(0, Math.min(100, saved.volume)));
 } catch { storageOK = false; }
@@ -211,7 +214,7 @@ function tell(message, persistent = false) {
   if (!persistent) feedbackTimer = setTimeout(() => { $('feedback').textContent = storageOK ? '' : 'Local saving unavailable. Copy notes before leaving.'; }, 5500);
 }
 function persist() {
-  try { const q=currentQuestion();if(q)q.notes=notes;else generalNotes=notes;localStorage.setItem(KEY, JSON.stringify({generalNotes,questions,currentQuestionId, auto:$('auto').checked, autoFinish:$('autoFinish').checked, rate:Number($('rate').value), volume:Number($('volume').value), headset:$('headset').checked})); storageOK = true; }
+  try { const q=currentQuestion();if(q)q.notes=notes;else generalNotes=notes;localStorage.setItem(KEY, JSON.stringify({generalNotes,questions,currentQuestionId, auto:$('auto').checked, autoFinish:$('autoFinish').checked, rate:Number($('rate').value), volume:Number($('volume').value), headset:$('headset').checked, keepAwake:$('keepAwake').checked})); storageOK = true; }
   catch { storageOK = false; tell('Local saving unavailable. Copy notes before leaving.', true); }
 }
 const selectedNotes = new Set();
@@ -478,16 +481,38 @@ function removeLast() {
   if (!notes.length) return false;
   abridgeArmed=false; selectedNotes.delete(notes.length-1); notes.pop(); persist(); renderNotes(); return true;
 }
+let wakeRequestPending=false,pageLeaving=false;
+function wantsScreen(){return !pageLeaving&&!document.hidden&&(active||$('keepAwake').checked);}
+function showWakeStatus(message){$('wakeStatus').textContent=message;}
 async function holdScreen() {
-  if (!active || document.hidden || !navigator.wakeLock || wakeLock) return;
+  if(!wantsScreen()||wakeRequestPending||wakeLock)return;
+  if(!navigator.wakeLock?.request){showWakeStatus('Screen wake lock is unavailable in this browser.');return;}
+  wakeRequestPending=true;
   try {
-    const lock = await navigator.wakeLock.request('screen');
-    if (!active || document.hidden || wakeLock) { await lock.release(); return; }
-    wakeLock = lock;
-    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
-  } catch { /* optional enhancement */ }
+    const lock=await navigator.wakeLock.request('screen');
+    if(!wantsScreen()||wakeLock){await lock.release();return;}
+    if(lock.released){showWakeStatus('Wake lock unavailable. Try toggling it again.');return;}
+    wakeLock=lock;
+    showWakeStatus($('keepAwake').checked?'Screen is being kept awake.':'Screen kept awake during dictation.');
+    lock.addEventListener('release',()=>{
+      if(wakeLock!==lock)return;
+      wakeLock=null;
+      showWakeStatus(document.hidden?'Wake lock paused while the page is hidden.':'Wake lock released by the browser. Toggle it again to retry.');
+    });
+  }catch{showWakeStatus('Could not keep the screen awake. Check battery saver or browser settings.');}
+  finally{wakeRequestPending=false;}
 }
-function releaseScreen() { const lock = wakeLock; wakeLock = null; if (lock) lock.release().catch(()=>{}); }
+function releaseScreen(){
+  const lock=wakeLock;wakeLock=null;
+  if(lock)lock.release().catch(()=>{});
+  showWakeStatus($('keepAwake').checked?'Wake lock paused while the page is hidden.':'Keep the display on while this page is visible.');
+}
+function syncScreen(){
+  if(wantsScreen()){
+    if(wakeLock)showWakeStatus($('keepAwake').checked?'Screen is being kept awake.':'Screen kept awake during dictation.');
+    else holdScreen();
+  }else releaseScreen();
+}
 function cancelPlayback() {
   autoReading = false;questionPlaying=false;answersPlaying=false;reviewPending=null;
   if (!playback) return;
@@ -503,12 +528,12 @@ function halt(message = 'Dictation stopped.', kind = 'idle') {
     else if(manualDraft){const text=manualDraft;manualDraft='';saveDictatedText(text);}
   }
   active = false; finishingStop = false; pendingRead = null; abridgeArmed=false; clearTimeout(restartTimer); restartTimer = null;
-  manualPending = null; manualNote = null; cancelPlayback(); releaseScreen(); renderNotes();
+  manualPending = null; manualNote = null; cancelPlayback(); syncScreen(); renderNotes();
   if (cycle) requestEnd(cycle);
   state(kind, kind === 'error' ? 'Dictation unavailable' : 'Ready', message);
 }
 function finishStop() {
-  finishingStop = false; pendingRead = null; autoReading = false; abridgeArmed=false; releaseScreen();
+  finishingStop = false; pendingRead = null; autoReading = false; abridgeArmed=false; syncScreen();
   state('idle','Ready','Dictation stopped. Press Start to dictate another note.');
 }
 function finishEmptyStop(){
@@ -836,13 +861,14 @@ $('copySelected').addEventListener('click',()=>{const chosen=notes.filter((_,i)=
 $('closeCopy').addEventListener('click',()=>{$('copyFallback').hidden=true;$('copyText').value='';});
 $('auto').addEventListener('change', () => { persist(); audioStatus($('auto').checked ? 'Auto-read back is ON.' : 'Auto-read back is OFF.'); if (!$('auto').checked && finishingStop) { if(!cycle){ clearTimeout(restartTimer); restartTimer=null; cancelPlayback(); finishStop(); } } else if (!$('auto').checked && playback && active) { cancelPlayback(); queueListen(500); } });
 $('headset').addEventListener('change',()=>{persist();syncMedia();});
+$('keepAwake').addEventListener('change',()=>{persist();syncScreen();});
 $('autoFinish').addEventListener('change',()=>{persist();updateFinishMode();});
 $('rate').addEventListener('input', () => { updateRate(); persist(); });
 $('volume').addEventListener('input', () => { updateVolume(); persist(); });
-document.addEventListener('visibilitychange', () => { if(document.hidden)cancelMediaPress(); if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); else if (active) holdScreen(); });
-window.addEventListener('pagehide', () => { cancelMediaPress(); if(!$('autoFinish').checked){const text=joinDraft(manualDraft,cycle?.final||'',cycle?.interim||'');manualDraft='';if(text)saveDictatedText(text);} active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
-window.addEventListener('pageshow', event => { if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.'); });
-renderNotes(); updateRate(); updateVolume(); updateFinishMode();
+document.addEventListener('visibilitychange', () => { if(document.hidden)cancelMediaPress(); if (document.hidden && (active || finishingStop || playback || manualPending || manualNote !== null)) halt('Dictation paused because the page was hidden. Tap Start to resume.'); syncScreen(); });
+window.addEventListener('pagehide', () => { pageLeaving=true;cancelMediaPress(); if(!$('autoFinish').checked){const text=joinDraft(manualDraft,cycle?.final||'',cycle?.interim||'');manualDraft='';if(text)saveDictatedText(text);} active = false; finishingStop=false; pendingRead=null; abridgeArmed=false; clearTimeout(restartTimer); if (cycle) { const c = cycle; cycle = null; clearTimeout(c.pauseTimer); clearTimeout(c.endTimer); c.rec.onresult = null; try { c.rec.abort(); } catch {} } cancelPlayback(); releaseScreen(); if (mediaCarrier) mediaCarrier.pause(); if (mediaReady) {try{navigator.mediaSession.playbackState='none';}catch{}} });
+window.addEventListener('pageshow', event => { pageLeaving=false;if (event.persisted && Recognition) state('idle','Ready','Tap Start to resume dictation.');syncScreen(); });
+renderNotes(); updateRate(); updateVolume(); updateFinishMode();syncScreen();
 window.addEventListener('resize',queueLatestFit);
 if(typeof ResizeObserver!=='undefined'){const latestObserver=new ResizeObserver(queueLatestFit);latestObserver.observe($('latestViewport'));}
 audioStatus($('auto').checked ? 'Auto-read back is ON. Tap Test Audio to verify playback.' : 'Auto-read back is OFF. Turn it on to hear new notes.');
